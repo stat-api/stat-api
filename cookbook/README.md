@@ -3,7 +3,7 @@
 Runnable examples for the [stat-api](https://stat-api.com) SDKs in 4 languages.
 
 > 100% generated from the stat-api schema — do not hand-edit any file in this
-> repository. Version 0.3.1.
+> repository. Version 0.4.0.
 
 Each example is emitted in every language against the same published SDK
 surface, so the code you read is the code the SDK actually exposes. Pick your
@@ -15,6 +15,19 @@ Part of the [stat-api monorepo](https://github.com/stat-api/stat-api) — this c
 ## SIM & Optimizer Tracks
 
 Production-ready, byte-identical cross-language workflows across NBA/NFL game simulators, Fast Optimizer, and Monte Carlo SIM Lineup generation:
+
+### End-to-End DFS Workflows (Ownership + SIM + Post-Contest Review)
+
+The top 90% real-world DFS pipelines — pre-lock ownership leverage boards, contest payout targeting, play-by-play SIM shootout stacking, late-news CSV swaps, projected vs actual ownership audits, and winning lineup shark reviews.
+
+| Recipe | TypeScript | Python | Go | Java |
+| --- | --- | --- | --- | --- |
+| `dfs-ownership-leverage-board` — Build a Pre-Lock Ownership Leverage Board | [TypeScript](typescript/src/dfs-ownership-leverage-board.ts) | [Python](python/dfs_ownership_leverage_board.py) | [Go](go/dfs-ownership-leverage-board/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOwnershipLeverageBoard.java) |
+| `dfs-contest-payout-to-lineups` — Target a Flagship Contest's Payouts & Build Contrarian Lineups | [TypeScript](typescript/src/dfs-contest-payout-to-lineups.ts) | [Python](python/dfs_contest_payout_to_lineups.py) | [Go](go/dfs-contest-payout-to-lineups/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsContestPayoutToLineups.java) |
+| `dfs-game-sim-to-stacked-lineups` — Use Game Simulations to Find a Shootout & Stack It | [TypeScript](typescript/src/dfs-game-sim-to-stacked-lineups.ts) | [Python](python/dfs_game_sim_to_stacked_lineups.py) | [Go](go/dfs-game-sim-to-stacked-lineups/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsGameSimToStackedLineups.java) |
+| `dfs-late-news-refresh-swap` — Refresh Projections on Late News & Late-Swap Entries CSV | [TypeScript](typescript/src/dfs-late-news-refresh-swap.ts) | [Python](python/dfs_late_news_refresh_swap.py) | [Go](go/dfs-late-news-refresh-swap/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsLateNewsRefreshSwap.java) |
+| `dfs-projected-vs-actual-ownership` — Audit Projected vs Actual Contest Ownership | [TypeScript](typescript/src/dfs-projected-vs-actual-ownership.ts) | [Python](python/dfs_projected_vs_actual_ownership.py) | [Go](go/dfs-projected-vs-actual-ownership/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsProjectedVsActualOwnership.java) |
+| `dfs-winning-lineup-shark-review` — Reverse-Engineer Winning Lineups & Scout Sharks | [TypeScript](typescript/src/dfs-winning-lineup-shark-review.ts) | [Python](python/dfs_winning_lineup_shark_review.py) | [Go](go/dfs-winning-lineup-shark-review/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsWinningLineupSharkReview.java) |
 
 ### NFL Play-by-Play SIM
 
@@ -38,23 +51,32 @@ Full-game NBA lineup-rotation and possession simulation — free game discovery,
 | `nba-game-sim-distributions` — Extract NBA empirical bell curves and quantiles | [TypeScript](typescript/src/nba-game-sim-distributions.ts) | [Python](python/nba_game_sim_distributions.py) | [Go](go/nba-game-sim-distributions/main.go) | [Java](java/src/main/java/com/statapi/cookbook/NbaGameSimDistributions.java) |
 | `nba-game-sim-overrides` — Compare NBA Common Random Numbers spread overrides | [TypeScript](typescript/src/nba-game-sim-overrides.ts) | [Python](python/nba_game_sim_overrides.py) | [Go](go/nba-game-sim-overrides/main.go) | [Java](java/src/main/java/com/statapi/cookbook/NbaGameSimOverrides.java) |
 
-### DFS Fast Lineup Optimizer & Late Swapper
+### DFS Fast Lineup Optimizer & Late Swapper (mode="optimizer")
 
-Sub-second deterministic MILP lineup construction & projection late swapping — Classic portfolios, correlated QB/WR bring-back stacks + conditional player groups, direct CSV upload export, and contest entry late swaps.
+Sub-second deterministic MILP lineup construction & projection late swapping via POST /optimizer/lineups with mode="optimizer" — Classic portfolios, exposure caps/locks, correlated multi-team stacks, all three player_groups idioms, caller projections, curated liked pools, Showdown CPT mode, direct CSV export, and JSON/CSV contest late swaps.
 
 | Recipe | TypeScript | Python | Go | Java |
 | --- | --- | --- | --- | --- |
 | `dfs-optimizer-classic` — Build a diversified NFL Classic DFS lineup portfolio | [TypeScript](typescript/src/dfs-optimizer-classic.ts) | [Python](python/dfs_optimizer_classic.py) | [Go](go/dfs-optimizer-classic/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOptimizerClassic.java) |
+| `dfs-optimizer-exposures-locks` — Control player exposures, locks, excludes, and diversity weight | [TypeScript](typescript/src/dfs-optimizer-exposures-locks.ts) | [Python](python/dfs_optimizer_exposures_locks.py) | [Go](go/dfs-optimizer-exposures-locks/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOptimizerExposuresLocks.java) |
 | `dfs-optimizer-stacks-groups` — Enforce correlated QB stacks, bring-backs, and player groups | [TypeScript](typescript/src/dfs-optimizer-stacks-groups.ts) | [Python](python/dfs_optimizer_stacks_groups.py) | [Go](go/dfs-optimizer-stacks-groups/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOptimizerStacksGroups.java) |
+| `dfs-optimizer-advanced-groups` — Apply mutual-exclusion, membership pool, and capped atomic player groups | [TypeScript](typescript/src/dfs-optimizer-advanced-groups.ts) | [Python](python/dfs_optimizer_advanced_groups.py) | [Go](go/dfs-optimizer-advanced-groups/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOptimizerAdvancedGroups.java) |
+| `dfs-optimizer-multi-stacks` — Enforce targeted multi-team stacks with filtered bring-backs | [TypeScript](typescript/src/dfs-optimizer-multi-stacks.ts) | [Python](python/dfs_optimizer_multi_stacks.py) | [Go](go/dfs-optimizer-multi-stacks/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOptimizerMultiStacks.java) |
+| `dfs-optimizer-custom-projections` — Bring your own player projections and exposure overrides | [TypeScript](typescript/src/dfs-optimizer-custom-projections.ts) | [Python](python/dfs_optimizer_custom_projections.py) | [Go](go/dfs-optimizer-custom-projections/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOptimizerCustomProjections.java) |
+| `dfs-optimizer-liked-pool-rules` — Restrict builds to a curated liked-players pool with FLEX and team rules | [TypeScript](typescript/src/dfs-optimizer-liked-pool-rules.ts) | [Python](python/dfs_optimizer_liked_pool_rules.py) | [Go](go/dfs-optimizer-liked-pool-rules/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOptimizerLikedPoolRules.java) |
+| `dfs-optimizer-showdown-captain` — Build NFL Showdown CPT/FLEX lineups with salary leave and seat controls | [TypeScript](typescript/src/dfs-optimizer-showdown-captain.ts) | [Python](python/dfs_optimizer_showdown_captain.py) | [Go](go/dfs-optimizer-showdown-captain/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOptimizerShowdownCaptain.java) |
 | `dfs-optimizer-nba-csv` — Export NBA Classic DFS lineups as ready-to-upload CSV | [TypeScript](typescript/src/dfs-optimizer-nba-csv.ts) | [Python](python/dfs_optimizer_nba_csv.py) | [Go](go/dfs-optimizer-nba-csv/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOptimizerNbaCsv.java) |
 | `dfs-optimizer-late-swap` — Late-swap unlocked slots on active contest entries | [TypeScript](typescript/src/dfs-optimizer-late-swap.ts) | [Python](python/dfs_optimizer_late_swap.py) | [Go](go/dfs-optimizer-late-swap/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOptimizerLateSwap.java) |
+| `dfs-optimizer-csv-late-swap` — Late-swap a DraftKings Contest Entries CSV with live actual points | [TypeScript](typescript/src/dfs-optimizer-csv-late-swap.ts) | [Python](python/dfs_optimizer_csv_late_swap.py) | [Go](go/dfs-optimizer-csv-late-swap/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsOptimizerCsvLateSwap.java) |
 
-### DFS SIM Lineups, Pool Re-Selector & Async Jobs
+### DFS SIM Lineups, Scenarios, Pool Re-Select & Async Jobs
 
-Contest-aware Monte Carlo GPP lineup generation, sub-50ms in-memory pool_id re-selection with EV/diversity Pareto frontiers, async 202 job polling, and NBA contest simulation.
+Zero-param optimal SIM (default mode="sim" + strategy="optimal") with game scenarios[] and live NFL/NBA correlations, contest-aware Monte Carlo GPP lineup generation, <50ms pool_id re-selection with Pareto frontiers, unified GET /api/v1/dfs/jobs/{job_id} polling, and NBA contest simulation.
 
 | Recipe | TypeScript | Python | Go | Java |
 | --- | --- | --- | --- | --- |
+| `dfs-lineup-sim-auto-optimal` — Generate 20 Optimal GPP Lineups (Zero Config) | [TypeScript](typescript/src/dfs-lineup-sim-auto-optimal.ts) | [Python](python/dfs_lineup_sim_auto_optimal.py) | [Go](go/dfs-lineup-sim-auto-optimal/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsLineupSimAutoOptimal.java) |
+| `dfs-lineup-sim-custom-scenarios` — Reweight game scenarios and add custom shootout branches | [TypeScript](typescript/src/dfs-lineup-sim-custom-scenarios.ts) | [Python](python/dfs_lineup_sim_custom_scenarios.py) | [Go](go/dfs-lineup-sim-custom-scenarios/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsLineupSimCustomScenarios.java) |
 | `dfs-lineup-sim-gpp-build` — Generate EV-maximized NFL GPP lineups with Prefer: wait | [TypeScript](typescript/src/dfs-lineup-sim-gpp-build.ts) | [Python](python/dfs_lineup_sim_gpp_build.py) | [Go](go/dfs-lineup-sim-gpp-build/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsLineupSimGppBuild.java) |
 | `dfs-lineup-sim-pool-reselect` — Re-select SIM portfolios in <50ms via cached pool_id | [TypeScript](typescript/src/dfs-lineup-sim-pool-reselect.ts) | [Python](python/dfs_lineup_sim_pool_reselect.py) | [Go](go/dfs-lineup-sim-pool-reselect/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsLineupSimPoolReselect.java) |
 | `dfs-lineup-sim-async-job` — Queue an async 202 SIM job and poll until completion | [TypeScript](typescript/src/dfs-lineup-sim-async-job.ts) | [Python](python/dfs_lineup_sim_async_job.py) | [Go](go/dfs-lineup-sim-async-job/main.go) | [Java](java/src/main/java/com/statapi/cookbook/DfsLineupSimAsyncJob.java) |
@@ -89,6 +111,7 @@ rolling windows — each linked in every language.
 | Example | TypeScript | Python | Go | Java |
 | --- | --- | --- | --- | --- |
 | `dfs-main-slate` — Find the main slate for a day | [src](typescript/src/dfs-main-slate.ts) | [src](python/dfs_main_slate.py) | [src](go/dfs-main-slate/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsMainSlate.java) |
+| `dfs-ownership-leverage-board` — Build a Pre-Lock Ownership Leverage Board | [src](typescript/src/dfs-ownership-leverage-board.ts) | [src](python/dfs_ownership_leverage_board.py) | [src](go/dfs-ownership-leverage-board/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOwnershipLeverageBoard.java) |
 | `dfs-salary-board` — Read a slate's salaries | [src](typescript/src/dfs-salary-board.ts) | [src](python/dfs_salary_board.py) | [src](go/dfs-salary-board/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsSalaryBoard.java) |
 | `mlb-filtering-basics` — Filter MLB games by season | [src](typescript/src/mlb-filtering-basics.ts) | [src](python/mlb_filtering_basics.py) | [src](go/mlb-filtering-basics/main.go) | [src](java/src/main/java/com/statapi/cookbook/MlbFilteringBasics.java) |
 | `mlb-hello-stat-api` — Hello, MLB | [src](typescript/src/mlb-hello-stat-api.ts) | [src](python/mlb_hello_stat_api.py) | [src](go/mlb-hello-stat-api/main.go) | [src](java/src/main/java/com/statapi/cookbook/MlbHelloStatApi.java) |
@@ -108,8 +131,12 @@ rolling windows — each linked in every language.
 
 | Example | TypeScript | Python | Go | Java |
 | --- | --- | --- | --- | --- |
+| `dfs-contest-payout-to-lineups` — Target a Flagship Contest's Payouts & Build Contrarian Lineups | [src](typescript/src/dfs-contest-payout-to-lineups.ts) | [src](python/dfs_contest_payout_to_lineups.py) | [src](go/dfs-contest-payout-to-lineups/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsContestPayoutToLineups.java) |
+| `dfs-late-news-refresh-swap` — Refresh Projections on Late News & Late-Swap Entries CSV | [src](typescript/src/dfs-late-news-refresh-swap.ts) | [src](python/dfs_late_news_refresh_swap.py) | [src](go/dfs-late-news-refresh-swap/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsLateNewsRefreshSwap.java) |
+| `dfs-projected-vs-actual-ownership` — Audit Projected vs Actual Contest Ownership | [src](typescript/src/dfs-projected-vs-actual-ownership.ts) | [src](python/dfs_projected_vs_actual_ownership.py) | [src](go/dfs-projected-vs-actual-ownership/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsProjectedVsActualOwnership.java) |
 | `dfs-scoring-breakdown` — See where a player's fantasy points came from | [src](typescript/src/dfs-scoring-breakdown.ts) | [src](python/dfs_scoring_breakdown.py) | [src](go/dfs-scoring-breakdown/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsScoringBreakdown.java) |
 | `dfs-slate-scorers` — See who actually scored on a slate | [src](typescript/src/dfs-slate-scorers.ts) | [src](python/dfs_slate_scorers.py) | [src](go/dfs-slate-scorers/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsSlateScorers.java) |
+| `dfs-winning-lineup-shark-review` — Reverse-Engineer Winning Lineups & Scout Sharks | [src](typescript/src/dfs-winning-lineup-shark-review.ts) | [src](python/dfs_winning_lineup_shark_review.py) | [src](go/dfs-winning-lineup-shark-review/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsWinningLineupSharkReview.java) |
 | `nba-error-handling` — Handle errors by type | [src](typescript/src/nba-error-handling.ts) | [src](python/nba_error_handling.py) | [src](go/nba-error-handling/main.go) | [src](java/src/main/java/com/statapi/cookbook/NbaErrorHandling.java) |
 | `nba-game-sim-distributions` — Extract NBA empirical bell curves and quantiles | [src](typescript/src/nba-game-sim-distributions.ts) | [src](python/nba_game_sim_distributions.py) | [src](go/nba-game-sim-distributions/main.go) | [src](java/src/main/java/com/statapi/cookbook/NbaGameSimDistributions.java) |
 | `nba-game-sim-overrides` — Compare NBA Common Random Numbers spread overrides | [src](typescript/src/nba-game-sim-overrides.ts) | [src](python/nba_game_sim_overrides.py) | [src](go/nba-game-sim-overrides/main.go) | [src](java/src/main/java/com/statapi/cookbook/NbaGameSimOverrides.java) |
@@ -121,9 +148,17 @@ rolling windows — each linked in every language.
 
 | Example | TypeScript | Python | Go | Java |
 | --- | --- | --- | --- | --- |
+| `dfs-game-sim-to-stacked-lineups` — Use Game Simulations to Find a Shootout & Stack It | [src](typescript/src/dfs-game-sim-to-stacked-lineups.ts) | [src](python/dfs_game_sim_to_stacked_lineups.py) | [src](go/dfs-game-sim-to-stacked-lineups/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsGameSimToStackedLineups.java) |
+| `dfs-optimizer-advanced-groups` — Apply mutual-exclusion, membership pool, and capped atomic player groups | [src](typescript/src/dfs-optimizer-advanced-groups.ts) | [src](python/dfs_optimizer_advanced_groups.py) | [src](go/dfs-optimizer-advanced-groups/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOptimizerAdvancedGroups.java) |
 | `dfs-optimizer-classic` — Build a diversified NFL Classic DFS lineup portfolio | [src](typescript/src/dfs-optimizer-classic.ts) | [src](python/dfs_optimizer_classic.py) | [src](go/dfs-optimizer-classic/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOptimizerClassic.java) |
+| `dfs-optimizer-csv-late-swap` — Late-swap a DraftKings Contest Entries CSV with live actual points | [src](typescript/src/dfs-optimizer-csv-late-swap.ts) | [src](python/dfs_optimizer_csv_late_swap.py) | [src](go/dfs-optimizer-csv-late-swap/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOptimizerCsvLateSwap.java) |
+| `dfs-optimizer-custom-projections` — Bring your own player projections and exposure overrides | [src](typescript/src/dfs-optimizer-custom-projections.ts) | [src](python/dfs_optimizer_custom_projections.py) | [src](go/dfs-optimizer-custom-projections/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOptimizerCustomProjections.java) |
+| `dfs-optimizer-exposures-locks` — Control player exposures, locks, excludes, and diversity weight | [src](typescript/src/dfs-optimizer-exposures-locks.ts) | [src](python/dfs_optimizer_exposures_locks.py) | [src](go/dfs-optimizer-exposures-locks/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOptimizerExposuresLocks.java) |
 | `dfs-optimizer-late-swap` — Late-swap unlocked slots on active contest entries | [src](typescript/src/dfs-optimizer-late-swap.ts) | [src](python/dfs_optimizer_late_swap.py) | [src](go/dfs-optimizer-late-swap/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOptimizerLateSwap.java) |
+| `dfs-optimizer-liked-pool-rules` — Restrict builds to a curated liked-players pool with FLEX and team rules | [src](typescript/src/dfs-optimizer-liked-pool-rules.ts) | [src](python/dfs_optimizer_liked_pool_rules.py) | [src](go/dfs-optimizer-liked-pool-rules/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOptimizerLikedPoolRules.java) |
+| `dfs-optimizer-multi-stacks` — Enforce targeted multi-team stacks with filtered bring-backs | [src](typescript/src/dfs-optimizer-multi-stacks.ts) | [src](python/dfs_optimizer_multi_stacks.py) | [src](go/dfs-optimizer-multi-stacks/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOptimizerMultiStacks.java) |
 | `dfs-optimizer-nba-csv` — Export NBA Classic DFS lineups as ready-to-upload CSV | [src](typescript/src/dfs-optimizer-nba-csv.ts) | [src](python/dfs_optimizer_nba_csv.py) | [src](go/dfs-optimizer-nba-csv/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOptimizerNbaCsv.java) |
+| `dfs-optimizer-showdown-captain` — Build NFL Showdown CPT/FLEX lineups with salary leave and seat controls | [src](typescript/src/dfs-optimizer-showdown-captain.ts) | [src](python/dfs_optimizer_showdown_captain.py) | [src](go/dfs-optimizer-showdown-captain/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOptimizerShowdownCaptain.java) |
 | `dfs-optimizer-stacks-groups` — Enforce correlated QB stacks, bring-backs, and player groups | [src](typescript/src/dfs-optimizer-stacks-groups.ts) | [src](python/dfs_optimizer_stacks_groups.py) | [src](go/dfs-optimizer-stacks-groups/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsOptimizerStacksGroups.java) |
 | `dfs-shootout-games` — Find the highest-scoring games on a slate | [src](typescript/src/dfs-shootout-games.ts) | [src](python/dfs_shootout_games.py) | [src](go/dfs-shootout-games/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsShootoutGames.java) |
 | `dfs-team-stacks` — Rank teams for a stack | [src](typescript/src/dfs-team-stacks.ts) | [src](python/dfs_team_stacks.py) | [src](go/dfs-team-stacks/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsTeamStacks.java) |
@@ -153,6 +188,8 @@ rolling windows — each linked in every language.
 | Example | TypeScript | Python | Go | Java |
 | --- | --- | --- | --- | --- |
 | `dfs-lineup-sim-async-job` — Queue an async 202 SIM job and poll until completion | [src](typescript/src/dfs-lineup-sim-async-job.ts) | [src](python/dfs_lineup_sim_async_job.py) | [src](go/dfs-lineup-sim-async-job/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsLineupSimAsyncJob.java) |
+| `dfs-lineup-sim-auto-optimal` — Generate 20 Optimal GPP Lineups (Zero Config) | [src](typescript/src/dfs-lineup-sim-auto-optimal.ts) | [src](python/dfs_lineup_sim_auto_optimal.py) | [src](go/dfs-lineup-sim-auto-optimal/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsLineupSimAutoOptimal.java) |
+| `dfs-lineup-sim-custom-scenarios` — Reweight game scenarios and add custom shootout branches | [src](typescript/src/dfs-lineup-sim-custom-scenarios.ts) | [src](python/dfs_lineup_sim_custom_scenarios.py) | [src](go/dfs-lineup-sim-custom-scenarios/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsLineupSimCustomScenarios.java) |
 | `dfs-lineup-sim-gpp-build` — Generate EV-maximized NFL GPP lineups with Prefer: wait | [src](typescript/src/dfs-lineup-sim-gpp-build.ts) | [src](python/dfs_lineup_sim_gpp_build.py) | [src](go/dfs-lineup-sim-gpp-build/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsLineupSimGppBuild.java) |
 | `dfs-lineup-sim-nba-build` — Generate EV-optimized NBA Classic GPP lineups | [src](typescript/src/dfs-lineup-sim-nba-build.ts) | [src](python/dfs_lineup_sim_nba_build.py) | [src](go/dfs-lineup-sim-nba-build/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsLineupSimNbaBuild.java) |
 | `dfs-lineup-sim-pool-reselect` — Re-select SIM portfolios in <50ms via cached pool_id | [src](typescript/src/dfs-lineup-sim-pool-reselect.ts) | [src](python/dfs_lineup_sim_pool_reselect.py) | [src](go/dfs-lineup-sim-pool-reselect/main.go) | [src](java/src/main/java/com/statapi/cookbook/DfsLineupSimPoolReselect.java) |

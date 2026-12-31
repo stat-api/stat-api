@@ -5,8 +5,22 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from typing import Any, TypedDict
+
+from ..dfs_lineups import (
+    ContestScoreTargetsResponse,
+    ScoreTargetsRequest,
+    SimLineupsRequest,
+    SimLineupsResponse,
+    StrategiesCatalogResponse,
+    StrategiesLeaderboardParams,
+    StrategiesLeaderboardResponse,
+    contest_build_lineups as _call_contest_build_lineups,
+    contest_score_targets as _call_contest_score_targets,
+    contest_strategies_list as _call_contest_strategies_list,
+    strategies_leaderboard as _call_strategies_leaderboard,
+)
 
 from ..page import Page
 from ..transport import HttpTransport
@@ -97,3 +111,42 @@ class DFSContestsResource:
             if page.next_from_id is None:
                 return
             from_id = page.next_from_id
+
+    def build_lineups(
+        self,
+        contest_id: int,
+        request: SimLineupsRequest | Mapping[str, Any] | None = None,
+        *,
+        wait: bool = False,
+        timeout_s: float = 120.0,
+        poll_interval_s: float | None = None,
+    ) -> SimLineupsResponse:
+        return _call_contest_build_lineups(
+            self._transport, contest_id, request, wait=wait, timeout_s=timeout_s, poll_interval_s=poll_interval_s
+        )
+
+    def score_targets(
+        self,
+        contest_id: int,
+        request: ScoreTargetsRequest | Mapping[str, Any] | None = None,
+        *,
+        wait: bool = False,
+        timeout_s: float = 120.0,
+        poll_interval_s: float | None = None,
+    ) -> ContestScoreTargetsResponse:
+        return _call_contest_score_targets(
+            self._transport, contest_id, request, wait=wait, timeout_s=timeout_s, poll_interval_s=poll_interval_s
+        )
+
+    def strategies_list(
+        self,
+        contest_id: int,
+        request: Mapping[str, Any] | None = None,
+    ) -> StrategiesCatalogResponse:
+        return _call_contest_strategies_list(self._transport, contest_id, request)
+
+    def strategies_leaderboard(
+        self,
+        params: StrategiesLeaderboardParams | Mapping[str, Any] | None = None,
+    ) -> StrategiesLeaderboardResponse:
+        return _call_strategies_leaderboard(self._transport, params)

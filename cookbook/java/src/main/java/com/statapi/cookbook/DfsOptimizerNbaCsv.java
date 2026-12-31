@@ -11,7 +11,7 @@ public final class DfsOptimizerNbaCsv {
         StatApi api = new StatApi(); // reads STAT_API_KEY from the environment
 
         // Generate NBA Classic lineups in CSV format
-        String csvText = api.dfs().slates().optimizerLineupsCsv(1243812L, new DfsLineups.OptimizerLineupsRequest().lineupCount(3).minUniquePlayers(2));
+        String csvText = api.dfs().slates().optimizerLineupsCsv(1243812L, new DfsLineups.OptimizerLineupsRequest().mode("fast").strategy("none").lineupCount(3).minUniquePlayers(2));
 
         // Preview exported CSV header and rows
         List<String> csvLines = new ArrayList<>();

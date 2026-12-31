@@ -292,3 +292,90 @@ describe('StatApi — composition', () => {
     expect(calls[3].url).toBe('http://test:3000/api/v1/sim/nba/run');
   });
 });
+
+describe('StatApi — conditional live polling (ETag / 304)', () => {
+  test('pollJson sends If-None-Match, parses X-Live-* headers, and handles 304 Not Modified', async () => {
+    const calls: CapturedCall[] = [];
+    let turn = 0;
+    const mock: typeof fetch = async (input, init) => {
+      calls.push({ url: input.toString(), init: init ?? {} });
+      turn += 1;
+      if (turn === 1) {
+        return new Response(JSON.stringify({ live: { status: 'live', revision: 42 } }), {
+          status: 200,
+          headers: {
+            ETag: '"rev-42"',
+            'X-Live-Status': 'live',
+            'X-Live-Revision': '42',
+            'X-Live-Poll-After': '3000',
+            'X-Live-Updated-At': '2026-12-13T21:00:00Z',
+          },
+        });
+      }
+      return new Response(null, {
+        status: 304,
+        headers: {
+          ETag: '"rev-42"',
+          'X-Live-Status': 'live',
+          'X-Live-Revision': '42',
+          'X-Live-Poll-After': '3000',
+          'X-Live-Updated-At': '2026-12-13T21:00:00Z',
+        },
+      });
+    };
+
+    const api = new StatApi({ apiKey: KEY, baseUrl: 'http://test:3000', fetch: mock });
+    const first = await api.pollJson<{ live: { status: string; revision: number } }>(
+      '/api/v1/dfs/slates/123/projections',
+      { params: { format: 'flat', mode: 'full', include: 'live' } },
+    );
+    expect(first.status).toBe(200);
+    expect(first.notModified).toBe(false);
+    expect(first.etag).toBe('"rev-42"');
+    expect(first.live.status).toBe('live');
+    expect(first.live.revision).toBe(42);
+    expect(first.live.pollAfterMs).toBe(3000);
+    expect(first.data?.live.revision).toBe(42);
+    expect(calls[0].url).toBe(
+      'http://test:3000/api/v1/dfs/slates/123/projections?format=flat&mode=full&include=live',
+    );
+
+    const second = await api.pollJson<{ live: { status: string; revision: number } }>(
+      '/api/v1/dfs/slates/123/projections',
+      {
+        params: { format: 'flat', mode: 'full', include: 'live' },
+        ifNoneMatch: first.etag,
+      },
+    );
+    expect(second.status).toBe(304);
+    expect(second.notModified).toBe(true);
+    expect(second.data).toBeNull();
+    expect(second.etag).toBe('"rev-42"');
+    expect(new Headers(calls[1].init.headers).get('If-None-Match')).toBe('"rev-42"');
+  });
+
+  test('pollJson parses X-Quota-Charged, X-Quota-Grace, and X-Quota-Grace-Expires-At headers', async () => {
+    const mock: typeof fetch = async () =>
+      new Response(JSON.stringify({ standings: [] }), {
+        status: 200,
+        headers: {
+          'X-Quota-Limit': '10000000',
+          'X-Quota-Used': '25000',
+          'X-Quota-Remaining': '9975000',
+          'X-Quota-Charged': '0',
+          'X-Quota-Grace': 'active',
+          'X-Quota-Grace-Expires-At': '2027-02-12T16:00:00Z',
+        },
+      });
+    const api = new StatApi({ apiKey: KEY, baseUrl: 'http://test:3000', fetch: mock });
+    const res = await api.pollJson<{ standings: unknown[] }>('/api/v1/dfs/contests/99/standings', {
+      params: { include: 'roster' },
+    });
+    expect(res.quota?.limit).toBe(10_000_000);
+    expect(res.quota?.used).toBe(25_000);
+    expect(res.quota?.remaining).toBe(9_975_000);
+    expect(res.quota?.charged).toBe(0);
+    expect(res.quota?.grace).toBe('active');
+    expect(res.quota?.graceExpiresAt).toBe('2027-02-12T16:00:00Z');
+  });
+});

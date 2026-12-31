@@ -7,6 +7,7 @@ package com.statapi.dfs;
 import com.statapi.Http;
 import com.statapi.JsonValue;
 import com.statapi.Page;
+import com.statapi.DfsLineups;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,6 +39,49 @@ public final class DFSContestsResource {
     public DFSContest get(long id) {
         Http.Response response = http.get(PATH + "/" + id, Collections.emptyMap());
         return DFSContest.fromJson(response.body());
+    }
+
+    public DfsLineups.SimLineupsResponse buildLineups(long contestId, DfsLineups.SimLineupsRequest body) {
+        return DfsLineups.contestBuildLineups(http, contestId, body, null);
+    }
+
+    public DfsLineups.SimLineupsResponse buildLineups(long contestId, DfsLineups.SimLineupsRequest body, DfsLineups.SimRequestOptions opts) {
+        return DfsLineups.contestBuildLineups(http, contestId, body, opts);
+    }
+
+    public DfsLineups.ContestScoreTargetsResponse scoreTargets(long contestId) {
+        return DfsLineups.contestScoreTargets(http, contestId, null, null);
+    }
+
+    public DfsLineups.ContestScoreTargetsResponse scoreTargets(long contestId, DfsLineups.ScoreTargetsRequest body) {
+        return DfsLineups.contestScoreTargets(http, contestId, body, null);
+    }
+
+    public DfsLineups.ContestScoreTargetsResponse scoreTargets(long contestId, DfsLineups.ScoreTargetsRequest body, DfsLineups.SimRequestOptions opts) {
+        return DfsLineups.contestScoreTargets(http, contestId, body, opts);
+    }
+
+    public DfsLineups.StrategiesCatalogResponse strategiesList(long contestId, String sortBy) {
+        return DfsLineups.contestStrategiesList(http, contestId, sortBy);
+    }
+
+    public DfsLineups.StrategiesLeaderboardResponse strategiesLeaderboard(String sport, String format, String window, String sortBy) {
+        return DfsLineups.strategiesLeaderboard(http, sport, format, window, sortBy);
+    }
+
+    public DfsLineups.StrategiesLeaderboardResponse strategiesLeaderboard(
+        String sport,
+        String format,
+        String slateScope,
+        String contestGroup,
+        Integer season,
+        String window,
+        String granularity,
+        Boolean includeContests,
+        String strategy,
+        String sortBy
+    ) {
+        return DfsLineups.strategiesLeaderboard(http, sport, format, slateScope, contestGroup, season, window, granularity, includeContests, strategy, sortBy);
     }
 
     public Iterable<DFSContest> iterate() {

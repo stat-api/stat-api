@@ -11,7 +11,7 @@ public final class DfsLineupSimGppBuild {
         StatApi api = new StatApi(); // reads STAT_API_KEY from the environment
 
         // Run synchronous NFL GPP contest simulation
-        DfsLineups.SimLineupsResponse simBuild = api.dfs().slates().simLineups(1126128L, new DfsLineups.SimLineupsRequest().contestId(91632452L).lineupCount(5).simGameRuns(200).simSeed(42).diversityWeight(0.25).maxPlayerExposurePct(60.0), new DfsLineups.SimRequestOptions().wait(true));
+        DfsLineups.SimLineupsResponse simBuild = api.dfs().slates().simLineups(1126128L, new DfsLineups.SimLineupsRequest().contestType("gpp").lineupCount(5).simGameRuns(200).simSeed(42L).diversityWeight(0.25).maxPlayerExposurePct(60.0), new DfsLineups.SimRequestOptions().wait(true));
 
         // Print portfolio EV, ROI%, diversity, and lineup breakdown
         DfsLineups.PortfolioModel p = simBuild.portfolio();

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from .dfs_bulk_exports import DfsBulkExportsResource
 from .sim import NBASimWeeksResponse, NFLWeeksResponse, SimNBAResource, SimNFLResource
 from .transport import HttpTransport
 from .dfs import (
@@ -215,6 +216,7 @@ class _DfsApi:
         self.team_stats = DFSTeamStatsResource(transport)
         self.contest_payout_shapes = DFSContestPayoutShapesResource(transport)
         self.slate_players = DFSSlatePlayersResource(transport)
+        self.bulk_exports = DfsBulkExportsResource(transport)
 
 
 class _MlbApi:

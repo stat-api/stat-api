@@ -11,6 +11,8 @@ import {
   toQueryString,
 } from '../../core/client.js';
 import {
+  type ContestScoreTargetsResponse,
+  optimizerLateSwap as callOptimizerLateSwap,
   optimizerLineups as callOptimizerLineups,
   optimizerLineupsCsv as callOptimizerLineupsCsv,
   simJob as callSimJob,
@@ -19,17 +21,24 @@ import {
   simLineupsCsv as callSimLineupsCsv,
   simLineupsStart as callSimLineupsStart,
   simSelectPool as callSimSelectPool,
+  slateScoreTargets as callSlateScoreTargets,
+  slateStrategies as callSlateStrategies,
+  slateStrategiesList as callSlateStrategiesList,
   type LateSwapRequest,
   type LateSwapResponse,
   type OptimizerLineupsRequest,
   type OptimizerLineupsResponse,
   type PortfolioSelectRequest,
   type PortfolioSelectResponse,
+  type ScoreTargetsRequest,
   type SimJobPollResult,
   type SimJobStatusResponse,
   type SimLineupsRequest,
   type SimLineupsResponse,
   type SimRequestOptions,
+  type StrategiesCatalogResponse,
+  type StrategiesRequest,
+  type StrategiesResponse,
 } from '../../core/dfs_lineups.js';
 
 export interface DFSSlate {
@@ -187,6 +196,7 @@ export interface DFSSlatesProjectionsParams {
   enrich?: string;
   mode?: string;
   projection_id?: number;
+  include?: string;
 }
 
 export interface DfsSlateProjectionsResponse {
@@ -359,9 +369,16 @@ export class DFSSlatesResource {
    * the slate's slot, salary cap, team, and matchup rules. JSON responses include `ownership` realized from
    * the generated field (`ownership_pct` in Classic; `slot_ownership` + `total_ownership_pct` across
    * slots like `CPT`/`FLEX` or `MVP`/`STAR`/`PRO`/`UTIL` in Showdown and Single-Game) alongside
-   * `slot_name` and `ownership_pct` on every `roster` seat. Supports `format=json` (default) and
-   * `format=csv` (optionally `csv=lineups`). Requires DFS access for the full lineup array across all
-   * slates; callers without DFS access receive 5 preview lineups and top 5 preview ownership rows with `_metadata`.
+   * `slot_name` and `ownership_pct` on every `roster` seat, plus an optional `construction_summary`
+   * block on full responses reporting realized field construction distributions (`team_stack_shares`,
+   * `unique_team_shares`, `game_stack_shares`, `bring_back_shares`, `salary_left_shares`,
+   * `mean_salary_left`, `barbell_stud_shares`, `showdown_split_shares`, `top_team_shapes`,
+   * `unique_lineup_ratio`, `top1_clone_share`, `top10_clone_share`, `latest_wave_in_last_util_rate`,
+   * `late_swap_flex_compliance_rate`, `highest_salary_same_wave_in_last_util_rate`, and
+   * `showdown_util_sal_desc_rate`).
+   * Supports `format=json` (default) and `format=csv` (optionally `csv=lineups`). Requires DFS access
+   * for the full lineup array across all slates; callers without DFS access receive 5 preview lineups
+   * and top 5 preview ownership rows with `_metadata` (`construction_summary` is omitted on preview).
    *
    */
   async contest_ownership(
@@ -494,9 +511,16 @@ export class DFSSlatesResource {
    * the slate's slot, salary cap, team, and matchup rules. JSON responses include `ownership` realized from
    * the generated field (`ownership_pct` in Classic; `slot_ownership` + `total_ownership_pct` across
    * slots like `CPT`/`FLEX` or `MVP`/`STAR`/`PRO`/`UTIL` in Showdown and Single-Game) alongside
-   * `slot_name` and `ownership_pct` on every `roster` seat. Supports `format=json` (default) and
-   * `format=csv` (optionally `csv=lineups`). Requires DFS access for the full lineup array across all
-   * slates; callers without DFS access receive 5 preview lineups and top 5 preview ownership rows with `_metadata`.
+   * `slot_name` and `ownership_pct` on every `roster` seat, plus an optional `construction_summary`
+   * block on full responses reporting realized field construction distributions (`team_stack_shares`,
+   * `unique_team_shares`, `game_stack_shares`, `bring_back_shares`, `salary_left_shares`,
+   * `mean_salary_left`, `barbell_stud_shares`, `showdown_split_shares`, `top_team_shapes`,
+   * `unique_lineup_ratio`, `top1_clone_share`, `top10_clone_share`, `latest_wave_in_last_util_rate`,
+   * `late_swap_flex_compliance_rate`, `highest_salary_same_wave_in_last_util_rate`, and
+   * `showdown_util_sal_desc_rate`).
+   * Supports `format=json` (default) and `format=csv` (optionally `csv=lineups`). Requires DFS access
+   * for the full lineup array across all slates; callers without DFS access receive 5 preview lineups
+   * and top 5 preview ownership rows with `_metadata` (`construction_summary` is omitted on preview).
    *
    */
   async ownership(
@@ -577,6 +601,16 @@ export class DFSSlatesResource {
    * or NHL slate whose games started before our engine projected them 200 with `not_projected`,
    * and a slate of a league our engines do not project (MLB, golf) 200 with `league_not_projected`. Any
    * other NFL slate whose format has no projection source answers 404.
+   *
+   * **Live Mode (`?include=live`, 1-second updates)**: pass `include=live` on any NBA or NFL slate to attach
+   * 1-second live box scores, operator-accurate DraftKings/FanDuel live fantasy points, game clocks, remaining
+   * minutes, on-court indicators, and a top-level `live` scoreboard envelope (`status`, `revision`, `as_of`,
+   * `recommended_poll_ms`, `games[]`, `recent_plays[]`) — on the exact same URL used pre-lock and historically.
+   * Pre-lock projection columns (`fantasy_pts`, `floor`, `ceiling`, `projected_ownership`) remain strictly
+   * immutable after kickoff. Send the previous `ETag` in `If-None-Match` to receive `304 Not Modified` (0 bytes,
+   * 0 quota records) when nothing changed; follow `X-Live-Status`, `X-Live-Revision`, `X-Live-Poll-After`, and
+   * `X-Live-Updated-At` headers. Passing `format=csv&mode=full&include=live` appends live telemetry columns to the
+   * CSV download.
    *
    */
   async projections(
@@ -684,12 +718,20 @@ export class DFSSlatesResource {
       `/api/v1/dfs/slates/${encodeURIComponent(String(slate_id))}/stacks${qs}`,
     );
   }
-  /** Build or late-swap lineups synchronously via fast projection optimization. */
+  /** Build lineups synchronously via fast projection optimization (`mode: "fast"`). */
   async optimizerLineups(
     slateId: number,
     request?: OptimizerLineupsRequest,
-  ): Promise<OptimizerLineupsResponse> {
+  ): Promise<SimLineupsResponse> {
     return callOptimizerLineups(this.opts, slateId, request);
+  }
+
+  /** Fast projection late-swap over submitted `entries` or `entries_csv` (`mode: "fast"`). */
+  async optimizerLateSwap(
+    slateId: number,
+    request?: OptimizerLineupsRequest,
+  ): Promise<OptimizerLineupsResponse> {
+    return callOptimizerLateSwap(this.opts, slateId, request);
   }
 
   /** Build or late-swap lineups via fast projection optimization and return DraftKings/FanDuel CSV. */
@@ -723,7 +765,7 @@ export class DFSSlatesResource {
     return callSimLineupsStart(this.opts, slateId, request);
   }
 
-  /** Poll an async SIM job once via `GET /api/v1/dfs/slates/{slate_id}/sim/jobs/{job_id}`. */
+  /** Poll an async DFS lineup job once via `GET /api/v1/dfs/jobs/{job_id}`. */
   async simJob(slateId: number, jobId: string): Promise<SimJobPollResult> {
     return callSimJob(this.opts, slateId, jobId);
   }
@@ -743,5 +785,32 @@ export class DFSSlatesResource {
     opts?: SimRequestOptions,
   ): Promise<LateSwapResponse> {
     return callSimLateSwap(this.opts, slateId, request, opts);
+  }
+
+  /** Research optimal slate strategy (<50ms) via `GET/POST /api/v1/dfs/slates/{slate_id}/strategies`. */
+  async strategies(
+    slateId: number,
+    request?: StrategiesRequest,
+    signal?: AbortSignal,
+  ): Promise<StrategiesResponse> {
+    return callSlateStrategies(this.opts, slateId, request, signal);
+  }
+
+  /** List all ranked adoptable strategies compiled for a slate via `GET/POST /api/v1/dfs/slates/{slate_id}/strategies/list`. */
+  async strategiesList(
+    slateId: number,
+    request?: StrategiesRequest,
+    signal?: AbortSignal,
+  ): Promise<StrategiesCatalogResponse> {
+    return callSlateStrategiesList(this.opts, slateId, request, signal);
+  }
+
+  /** Project slate flagship/archetype Winning Score & Cash Line via `GET/POST /api/v1/dfs/slates/{slate_id}/score-targets`. */
+  async scoreTargets(
+    slateId: number,
+    request?: ScoreTargetsRequest,
+    opts?: SimRequestOptions,
+  ): Promise<ContestScoreTargetsResponse> {
+    return callSlateScoreTargets(this.opts, slateId, request, opts);
   }
 }

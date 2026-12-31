@@ -17,7 +17,7 @@ func main() {
 	ctx := context.Background()
 
 	// Build baseline SIM candidate pool
-	baselinePool, err := client.DFS.Slates.SimLineups(ctx, 1126128, &statapi.SimLineupsRequest{ContestID: statapi.Int64(91632452), LineupCount: statapi.Int(5), SimGameRuns: statapi.Int(200), SimSeed: statapi.Int(42), DiversityWeight: statapi.Float64(0.15), MaxPlayerExposurePct: statapi.Float64(60.0)}, &statapi.SimRequestOptions{Wait: true})
+	baselinePool, err := client.DFS.Slates.SimLineups(ctx, 1126128, &statapi.SimLineupsRequest{ContestType: statapi.String("gpp"), LineupCount: statapi.Int(5), SimGameRuns: statapi.Int(200), SimSeed: statapi.Int64(42), DiversityWeight: statapi.Float64(0.15), MaxPlayerExposurePct: statapi.Float64(60.0)}, &statapi.SimRequestOptions{Wait: true})
 	if err != nil {
 		log.Fatal(err)
 	}

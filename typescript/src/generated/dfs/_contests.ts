@@ -10,6 +10,29 @@ import {
   type ResolvedStatApiOptions,
   toQueryString,
 } from '../../core/client.js';
+import {
+  type ContestScoreTargetsResponse,
+  contestBuildLineups as callContestBuildLineups,
+  contestBuildLineupsCsv as callContestBuildLineupsCsv,
+  contestBuildLineupsStart as callContestBuildLineupsStart,
+  contestScoreTargets as callContestScoreTargets,
+  contestStrategies as callContestStrategies,
+  contestStrategiesList as callContestStrategiesList,
+  settleContest as callSettleContest,
+  strategiesLeaderboard as callStrategiesLeaderboard,
+  type ScoreTargetsRequest,
+  type SettleContestRequest,
+  type SettleContestResponse,
+  type SimJobStatusResponse,
+  type SimLineupsRequest,
+  type SimLineupsResponse,
+  type SimRequestOptions,
+  type StrategiesCatalogResponse,
+  type StrategiesLeaderboardParams,
+  type StrategiesLeaderboardResponse,
+  type StrategiesRequest,
+  type StrategiesResponse,
+} from '../../core/dfs_lineups.js';
 
 export interface DFSContest {
   id: number;
@@ -212,6 +235,7 @@ export interface DFSContestsPayoutsByOperatorParams {
 export type DFSContestsPayoutsByOperatorResponse = DfsContestPayoutsResponse;
 
 export interface DFSContestsProjectionsParams {
+  source?: string;
   position?: string;
   format?: string;
   enrich?: string;
@@ -234,6 +258,7 @@ export interface DfsContestProjectionsResponse {
 export type DFSContestsProjectionsResponse = DfsContestProjectionsResponse;
 
 export interface DFSContestsProjectionsByOperatorParams {
+  source?: string;
   position?: string;
   format?: string;
   enrich?: string;
@@ -259,6 +284,10 @@ export interface DFSContestsStandingsParams {
   from_row?: number;
   user?: string;
   rank?: number;
+  include?: string;
+  search?: string;
+  player_id?: number;
+  zone?: string;
 }
 
 export interface DfsContestStandingsResponse {
@@ -279,6 +308,10 @@ export interface DFSContestsStandingsByOperatorParams {
   from_row?: number;
   user?: string;
   rank?: number;
+  include?: string;
+  search?: string;
+  player_id?: number;
+  zone?: string;
 }
 
 export type DFSContestsStandingsByOperatorResponse = DfsContestStandingsResponse;
@@ -402,8 +435,10 @@ export class DFSContestsResource {
    * `GET /api/v1/dfs/contest-bundles/download`.
    *
    * **Periods**: NFL: the regular-season weeks (`week-1` to `week-18`, the weeks of `/dfs/slates/seasons`) and
-   * `postseason` (the 45 days after the last week). NBA, MLB and NHL: the months of the calendar year
-   * (`2026-01` to `2026-12`). Every period of the calendar is listed, also one without a file.
+   * `postseason` (the 45 days after the last week). NBA and NHL: the months of the `{season}-{season+1}` season
+   * from the league schedule (e.g. `2026-10` to `2027-06` for NBA `2026`, `2026-09` to `2027-06` for NHL `2026`).
+   * MLB: the months of the calendar year (`2026-01` to `2026-12`). Every period of the season is listed, also one
+   * without a file.
    *
    * **A full file** holds every entry and every seat of its contest: the rule of `complete_file` on
    * `/dfs/contests`. A contest whose games still run has no full file yet, so a period that ends today or later
@@ -619,13 +654,11 @@ export class DFSContestsResource {
    * computed from and `entry_count` is the entry count the operator lists, so a customer sees
    * whether the capture is complete. A player in no lineup has no row.
    *
-   * **Records.** On a plan that meters routes (Pro, Elite) one call costs 1 record for every 100
-   * lineups of the contest (`lineups_used`), at least 5 records, whatever the number of rows it
-   * returns and whatever the filters. A contest with 30 lineups costs 5 records, one with 190,357
-   * lineups costs 1,904, and the largest (about 950,000 lineups) costs 9,496. An empty answer
-   * costs 1 record, the minimum of every metered request. A caller without DFS access (no key,
-   * a Free or Starter key) reads 5 rows and is charged for the rows it gets. A marquee contest
-   * (GET /api/v1/dfs/marquee) is open in full: its ownership is one row per player, not per entry.
+   * **Records.** On Pro and Elite (`meter: routes`), this endpoint costs **0 records** — only
+   * contest lineups count against your monthly quota. On Starter (`meter: all_rows`), returned
+   * rows count against the monthly quota (5-row preview without DFS access). A marquee contest
+   * (`GET /api/v1/dfs/marquee`) is open in full: its ownership is one row per player, not per
+   * entry.
    *
    * **Reading the values.** `actual_ownership` has 4 decimals. A player held by 1 of 190,357
    * lineups reads 0.0000 with `lineups` = 1, so use `lineups / lineups_used` or filter on
@@ -648,9 +681,16 @@ export class DFSContestsResource {
    * `min(contest_entries, 50000)` valid lineups in `format=json` (default) or `format=csv`. JSON
    * responses include `ownership` realized from the generated field (`ownership_pct` in Classic;
    * `slot_ownership` + `total_ownership_pct` across slots like `CPT`/`FLEX` or `MVP`/`STAR`/`PRO`/`UTIL`
-   * in Showdown and Single-Game) alongside `slot_name` and `ownership_pct` on every `roster` seat.
+   * in Showdown and Single-Game) alongside `slot_name` and `ownership_pct` on every `roster` seat,
+   * plus an optional `construction_summary` block on full responses reporting realized field
+   * construction distributions (`team_stack_shares`, `unique_team_shares`, `game_stack_shares`,
+   * `bring_back_shares`, `salary_left_shares`, `mean_salary_left`, `barbell_stud_shares`,
+   * `showdown_split_shares`, `top_team_shapes`, `unique_lineup_ratio`, `top1_clone_share`,
+   * `top10_clone_share`, `latest_wave_in_last_util_rate`, `late_swap_flex_compliance_rate`,
+   * `highest_salary_same_wave_in_last_util_rate`, and `showdown_util_sal_desc_rate`).
    * Requires DFS access for the full lineup array; callers without DFS access receive 5 preview lineups
-   * and top 5 preview ownership rows with `_metadata` (`total_actual_records`) and pay 5 metered records.
+   * and top 5 preview ownership rows with `_metadata` (`total_actual_records`, `construction_summary`
+   * omitted on preview) and pay 5 metered records.
    *
    */
   async ownership(
@@ -919,6 +959,7 @@ export class DFSContestsResource {
    * Contest standings with each entrant's entry count
    *
    * The contest's entries in finishing order, read from its lineup file: rank, username, points, payout, and how many entries the same user played. Two entries can share a rank; `row` is the 1-based position and is unique. `field` states what the field did (roster slots, pool size, C, the field's average lineup and the 3 chalk players), the same for every caller.
+   * **Live Mode (1-second contest re-scoring & `?include=roster`)**: while a DraftKings NBA or NFL contest is in progress (live lineup file loaded), every lineup is automatically re-scored against 1-second live box scores and the contest payout ladder (with exact tie-splits), adding `rank_delta`, `delta_to_cash`, `delta_to_first`, `pmr_minutes`, `players_live`, `players_pregame`, `players_final`, top-level `live_kpis` (1st place, cash line, top 1%, avg PMR), and top-level `live` scoreboard metadata. Pass `include=roster` to hydrate each open lineup's per-slot `roster[]` strip (including `LOCKED` indicators for unstarted games). Send `If-None-Match` with the prior `ETag` to poll at 0 quota records (`304 Not Modified`) and read `X-Live-Status`, `X-Live-Revision`, `X-Live-Poll-After`, and `X-Live-Updated-At` headers. Filter live or final standings with `search`, `player_id`, or `zone` (`all`, `itm`, `top100`, `bubble`).
    * Access (Frank 2026-09-27, the free flagship model; Frank 2026-10-18, top 100): each marquee contest (GET /api/v1/dfs/marquee: each week's NFL flagship contest, one per operator; each primetime night's single-game flagship, the biggest-prize guaranteed DraftKings pre-game Showdown contest of a Wednesday, Thursday or Monday night; and each NBA night's guaranteed contest with the biggest prize pool at an entry fee of $25 or less on each operator's main slate), free from season 2026 (NBA: from 2026-10-20), opens its first 100 standings rows to everyone, with or without a key (`access.plan = "flagship"`): those rows, and the full drill-down (every lineup, exposure row, name and value) of every user with an entry in them; no CSV. A row past 100 needs DFS access: such an answer carries the preview envelope `_metadata`, and a user with no entry in the first 100 rows answers `access.locked = true`, with or without a key. Any other contest needs a key or a login: no key answers 401 `key_required`. With a key but without DFS access, any other contest holds the first 5 rows, and only users with an entry in those rows open in the user lineups route (`open`). Such a capped answer carries the API's preview envelope `_metadata` (required_tier, message, total_actual_records), as every capped list does; a full answer carries none. CSV needs DFS access (402 otherwise).
    * Each row also carries `stack`, the combo of that row's own lineup (a row is one lineup entry, not one user) on a classic NFL contest: QB, then the QB's teammates as WR, TE, RB (a count in front when more than 1, as 2WR), then BB for the bring-backs (2BB), joined by `/`, as QB/WR/RB/BB. It is null when the lineup has no stack and no bring-back, when a seat's position, team or game is unknown (never a partial answer), when the row is not open for the caller, in hide mode, and on every contest that is not a classic NFL contest. The row also carries `stack_team`, the team of that lineup's QB (the team the stack belongs to, such as DAL), set exactly when `stack` is set, and `bring_back_team`, the other team of the QB's game (such as PHI), set only when `stack` has a BB part. A page draws each team's logo from them. In the CSV the last three columns are `stack`, `stack_team` and `bring_back_team`.
    * **202 Accepted (the lineup file is not loaded yet)**: A caller with a paid plan (not a trial key) who asks for a DraftKings contest that has started and has no lineup file gets `202` and no lineups, and the API queues a load of the file. A 202 costs no record. It carries `Retry-After` (seconds) and `Cache-Control: no-store`, and its body is JSON whatever `format` asks for:
@@ -1039,5 +1080,75 @@ export class DFSContestsResource {
         `/api/v1/dfs/${encodeURIComponent(String(operator))}/contests/${encodeURIComponent(String(contest_id))}/users/${encodeURIComponent(String(username))}/lineups${qs}`,
       )
     ).data;
+  }
+  /** Build ROI-optimized lineups for a contest via hero `POST /api/v1/dfs/contests/{contest_id}/lineups` (defaults: strategy="optimal", engine="sim"). */
+  async buildLineups(
+    contestId: number,
+    request?: SimLineupsRequest,
+    opts?: SimRequestOptions,
+  ): Promise<SimLineupsResponse> {
+    return callContestBuildLineups(this.opts, contestId, request, opts);
+  }
+
+  /** Build ROI-optimized contest lineups and return DraftKings/FanDuel upload CSV via `POST /api/v1/dfs/contests/{contest_id}/lineups`. */
+  async buildLineupsCsv(
+    contestId: number,
+    request?: SimLineupsRequest,
+    opts?: SimRequestOptions,
+  ): Promise<string> {
+    return callContestBuildLineupsCsv(this.opts, contestId, request, opts);
+  }
+
+  /** Queue an async contest lineup build (`Prefer: respond-async`) and return its `202 Accepted` handle. */
+  async buildLineupsStart(
+    contestId: number,
+    request?: SimLineupsRequest,
+    signal?: AbortSignal,
+  ): Promise<SimJobStatusResponse> {
+    return callContestBuildLineupsStart(this.opts, contestId, request, signal);
+  }
+
+  /** Research optimal contest strategy (<50ms) with DB-backed explanation, evidence, and verbatim build requests via `GET/POST /api/v1/dfs/contests/{contest_id}/strategies`. */
+  async strategies(
+    contestId: number,
+    request?: StrategiesRequest,
+    signal?: AbortSignal,
+  ): Promise<StrategiesResponse> {
+    return callContestStrategies(this.opts, contestId, request, signal);
+  }
+
+  /** List all ranked adoptable strategies compiled for a contest via `GET/POST /api/v1/dfs/contests/{contest_id}/strategies/list`. */
+  async strategiesList(
+    contestId: number,
+    request?: StrategiesRequest,
+    signal?: AbortSignal,
+  ): Promise<StrategiesCatalogResponse> {
+    return callContestStrategiesList(this.opts, contestId, request, signal);
+  }
+
+  /** Fetch the Daily (NBA) / Weekly (NFL) Strategy Scoreboard & Leaderboard via `GET /api/v1/dfs/strategies/leaderboard`. */
+  async strategiesLeaderboard(
+    params?: StrategiesLeaderboardParams,
+    signal?: AbortSignal,
+  ): Promise<StrategiesLeaderboardResponse> {
+    return callStrategiesLeaderboard(this.opts, params, signal);
+  }
+
+  /** Fast synchronous actual rank & payout ladder settlement for lineups or raw scores via `POST /api/v1/dfs/contests/{contest_id}/settle`. */
+  async settle(
+    contestId: number,
+    request: SettleContestRequest,
+    signal?: AbortSignal,
+  ): Promise<SettleContestResponse> {
+    return callSettleContest(this.opts, contestId, request, signal);
+  }
+
+  /** Project contest Winning Score, Cash Line, payout bands, and winning lineup profile via `GET/POST /api/v1/dfs/contests/{contest_id}/score-targets`. */
+  async scoreTargets(
+    contestId: number,
+    request?: ScoreTargetsRequest,
+    opts?: SimRequestOptions,
+  ): Promise<ContestScoreTargetsResponse> {
+    return callContestScoreTargets(this.opts, contestId, request, opts);
   }
 }

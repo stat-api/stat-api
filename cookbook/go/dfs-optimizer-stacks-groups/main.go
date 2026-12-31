@@ -17,13 +17,13 @@ func main() {
 	ctx := context.Background()
 
 	// Optimize 5 stacked lineups with group constraints
-	stackedRes, err := client.DFS.Slates.OptimizerLineups(ctx, 1126128, &statapi.OptimizerLineupsRequest{LineupCount: statapi.Int(5), LineupAllowDefenseVsOffense: statapi.Bool(false), LineupStacks: []statapi.StackBlock{statapi.StackBlock{Positions: []string{"QB", "WR"}, BringBackCount: statapi.Int(1)}}, PlayerGroups: []statapi.GroupBlock{statapi.GroupBlock{SlatePlayerIDs: []int64{44186556, 44186570}, MaxPlayers: statapi.Int(1)}}, MaxPlayerExposurePct: statapi.Float64(60.0)})
+	stackedRes, err := client.DFS.Slates.OptimizerLineups(ctx, 1126128, &statapi.OptimizerLineupsRequest{Mode: statapi.String("fast"), Strategy: statapi.String("none"), LineupCount: statapi.Int(5), LineupAllowDefenseVsOffense: statapi.Bool(false), LineupStacks: []statapi.StackBlock{statapi.StackBlock{Positions: []string{"QB", "WR"}, BringBackCount: statapi.Int(1)}}, PlayerGroups: []statapi.GroupBlock{statapi.GroupBlock{SlatePlayerIDs: []int64{44186556, 44186570}, MaxPlayers: statapi.Int(1)}}, MaxPlayerExposurePct: statapi.Float64(60.0)})
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	// Print stacked lineup summary
-	fmt.Printf("Slate %d (%s/%s) | lineups=%d unique=%d mean_pts=%.2f\n", stackedRes.Slate.ID, stackedRes.Slate.League, stackedRes.Slate.Operator, stackedRes.Portfolio.LineupCount, stackedRes.Portfolio.UniquePlayers, stackedRes.Portfolio.MeanProjectedPoints)
+	fmt.Printf("Slate %d (%s/%s) | lineups=%d unique=%d mean_pts=%.2f\n", stackedRes.Slate.ID, stackedRes.Slate.League, stackedRes.Slate.Operator, stackedRes.Portfolio.LineupCount, stackedRes.Portfolio.UniquePlayers, stackedRes.Portfolio.MeanLineupPoints)
 	limit := 5
 	if len(stackedRes.Lineups) < limit {
 		limit = len(stackedRes.Lineups)

@@ -11,7 +11,7 @@ public final class DfsLineupSimAsyncJob {
         StatApi api = new StatApi(); // reads STAT_API_KEY from the environment
 
         // Submit async SIM job (Prefer: respond-async)
-        DfsLineups.SimJobStatusResponse job = api.dfs().slates().simLineupsStart(1126128L, new DfsLineups.SimLineupsRequest().contestId(91632452L).lineupCount(3).simGameRuns(200).simSeed(42));
+        DfsLineups.SimJobStatusResponse job = api.dfs().slates().simLineupsStart(1126128L, new DfsLineups.SimLineupsRequest().contestType("gpp").lineupCount(3).simGameRuns(200).simSeed(42L));
 
         // Poll job handle until ready
         DfsLineups.SimJobPollResult completedPoll = api.dfs().slates().simJob(1126128L, job.jobId());

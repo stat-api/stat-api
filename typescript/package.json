@@ -1,6 +1,6 @@
 {
   "name": "@stat-api/client",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Official TypeScript / JavaScript client for the stat-api sports data API.",
   "license": "MIT",
   "homepage": "https://stat-api.com",
@@ -31,6 +31,11 @@
       "types": "./dist/esm/index.d.ts",
       "import": "./dist/esm/index.js",
       "require": "./dist/cjs/index.js"
+    },
+    "./app": {
+      "types": "./dist/esm/app/index.d.ts",
+      "import": "./dist/esm/app/index.js",
+      "require": "./dist/cjs/app/index.js"
     }
   },
   "files": [

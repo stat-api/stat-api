@@ -9,16 +9,20 @@ from collections.abc import Iterator, Mapping
 from typing import Any, TypedDict
 
 from ..dfs_lineups import (
+    ContestScoreTargetsResponse,
     LateSwapRequest,
     LateSwapResponse,
     OptimizerLineupsRequest,
     OptimizerLineupsResponse,
     PortfolioSelectRequest,
     PortfolioSelectResponse,
+    ScoreTargetsRequest,
     SimJobPollResult,
     SimJobStatusResponse,
     SimLineupsRequest,
     SimLineupsResponse,
+    StrategiesCatalogResponse,
+    optimizer_late_swap as _call_optimizer_late_swap,
     optimizer_lineups as _call_optimizer_lineups,
     optimizer_lineups_csv as _call_optimizer_lineups_csv,
     sim_job as _call_sim_job,
@@ -27,6 +31,8 @@ from ..dfs_lineups import (
     sim_lineups_csv as _call_sim_lineups_csv,
     sim_lineups_start as _call_sim_lineups_start,
     sim_select_pool as _call_sim_select_pool,
+    slate_score_targets as _call_slate_score_targets,
+    slate_strategies_list as _call_slate_strategies_list,
 )
 
 from ..page import Page
@@ -105,8 +111,13 @@ class DFSSlatesResource:
 
     def optimizer_lineups(
         self, slate_id: int, request: OptimizerLineupsRequest | Mapping[str, Any] | None = None
-    ) -> OptimizerLineupsResponse:
+    ) -> SimLineupsResponse:
         return _call_optimizer_lineups(self._transport, slate_id, request)
+
+    def optimizer_late_swap(
+        self, slate_id: int, request: OptimizerLineupsRequest | Mapping[str, Any] | None = None
+    ) -> OptimizerLineupsResponse:
+        return _call_optimizer_late_swap(self._transport, slate_id, request)
 
     def optimizer_lineups_csv(
         self, slate_id: int, request: OptimizerLineupsRequest | Mapping[str, Any] | None = None
@@ -171,3 +182,23 @@ class DFSSlatesResource:
         return _call_sim_late_swap(
             self._transport, slate_id, request, wait=wait, timeout_s=timeout_s, poll_interval_s=poll_interval_s
         )
+
+    def score_targets(
+        self,
+        slate_id: int,
+        request: ScoreTargetsRequest | Mapping[str, Any] | None = None,
+        *,
+        wait: bool = False,
+        timeout_s: float = 120.0,
+        poll_interval_s: float | None = None,
+    ) -> ContestScoreTargetsResponse:
+        return _call_slate_score_targets(
+            self._transport, slate_id, request, wait=wait, timeout_s=timeout_s, poll_interval_s=poll_interval_s
+        )
+
+    def strategies_list(
+        self,
+        slate_id: int,
+        request: Mapping[str, Any] | None = None,
+    ) -> StrategiesCatalogResponse:
+        return _call_slate_strategies_list(self._transport, slate_id, request)

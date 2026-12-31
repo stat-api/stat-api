@@ -11,7 +11,7 @@ public final class DfsOptimizerLateSwap {
         StatApi api = new StatApi(); // reads STAT_API_KEY from the environment
 
         // Run fast late swap with locked game 43545
-        DfsLineups.OptimizerLineupsResponse swapRes = api.dfs().slates().optimizerLineups(1126128L, new DfsLineups.OptimizerLineupsRequest().entries(List.of(new DfsLineups.CustomLineupInput().entryId("entry-1").slatePlayerIds(List.of(44186595L, 44186556L, 44186645L, 44186641L, 44186568L, 44186860L, 44186666L, 44186564L, 44187045L)))).asOf("2025-01-01T00:00:00Z").lockedGameIds(List.of(43545L)).minProjectionGain(0.0));
+        DfsLineups.OptimizerLineupsResponse swapRes = api.dfs().slates().optimizerLateSwap(1126128L, new DfsLineups.OptimizerLineupsRequest().mode("fast").entries(List.of(new DfsLineups.CustomLineupInput().entryId("entry-1").slatePlayerIds(List.of(44186595L, 44186556L, 44186645L, 44186641L, 44186568L, 44186860L, 44186666L, 44186564L, 44187045L)))).asOf("2025-01-01T00:00:00Z").lockedGameIds(List.of(43545L)).minProjectionGain(0.0));
 
         // Print per-entry swap decision and gain
         int swappedCnt = swapRes.portfolio().swappedCount() != null ? swapRes.portfolio().swappedCount() : 0;

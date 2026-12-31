@@ -18,7 +18,7 @@ func main() {
 	ctx := context.Background()
 
 	// Generate NBA Classic lineups in CSV format
-	csvText, err := client.DFS.Slates.OptimizerLineupsCSV(ctx, 1243812, &statapi.OptimizerLineupsRequest{LineupCount: statapi.Int(3), MinUniquePlayers: statapi.Int(2)})
+	csvText, err := client.DFS.Slates.OptimizerLineupsCSV(ctx, 1243812, &statapi.OptimizerLineupsRequest{Mode: statapi.String("fast"), Strategy: statapi.String("none"), LineupCount: statapi.Int(3), MinUniquePlayers: statapi.Int(2)})
 	if err != nil {
 		log.Fatal(err)
 	}

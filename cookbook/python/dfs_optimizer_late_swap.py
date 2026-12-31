@@ -5,7 +5,7 @@ from statapi import StatApi
 api = StatApi()  # reads STAT_API_KEY from the environment
 
 # Run fast late swap with locked game 43545
-swapRes = api.dfs.slates.optimizer_lineups(1126128, {"entries": [{"entry_id": "entry-1", "slate_player_ids": [44186595, 44186556, 44186645, 44186641, 44186568, 44186860, 44186666, 44186564, 44187045]}], "as_of": "2025-01-01T00:00:00Z", "locked_game_ids": [43545], "min_projection_gain": 0})
+swapRes = api.dfs.slates.optimizer_late_swap(1126128, {"mode": "fast", "entries": [{"entry_id": "entry-1", "slate_player_ids": [44186595, 44186556, 44186645, 44186641, 44186568, 44186860, 44186666, 44186564, 44187045]}], "as_of": "2025-01-01T00:00:00Z", "locked_game_ids": [43545], "min_projection_gain": 0})
 
 # Print per-entry swap decision and gain
 swapped_cnt = swapRes["portfolio"].get("swapped_count") or 0

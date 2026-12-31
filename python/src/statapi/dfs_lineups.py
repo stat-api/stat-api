@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import time
 import urllib.parse
+from urllib.parse import quote
 from collections.abc import Mapping
 from typing import Any, TypedDict, cast
 
@@ -28,9 +29,9 @@ SourceView = TypedDict(
     "SourceView",
     {
         "name": str,
-        "version": str | None,
-        "updated_at": str | None,
         "test_input": bool,
+        "updated_at": str | None,
+        "version": str | None,
     },
 )
 
@@ -63,34 +64,55 @@ LineupStackModel = TypedDict(
     {
         "archetype": str,
         "summary": str,
-        "correlation": float,
+        "correlation": float | None,
     },
 )
 
 PortfolioDiversityMetrics = TypedDict(
     "PortfolioDiversityMetrics",
     {
-        "structural_overlap_diversity": float,
-        "mean_pairwise_jaccard_distance": float,
-        "max_pair_overlap": int,
-        "overlap_histogram": list[int],
-        "normalized_exposure_entropy": float,
-        "effective_players_shannon": float,
-        "effective_players_hhi": float,
-        "mean_pairwise_points_corr": float | None,
-        "mean_pairwise_payout_corr": float | None,
-        "diversification_ratio_pts": float | None,
+        "cannibalization_dollars": float | None,
+        "cannibalization_pct": float | None,
         "composite_diversity_score": float,
+        "diversification_ratio_pts": float | None,
+        "effective_independent_lineups": float | None,
+        "effective_players_hhi": float,
+        "effective_players_shannon": float,
+        "joint_ev_dollars": float | None,
+        "max_pair_overlap": int,
+        "mean_pairwise_jaccard_distance": float,
+        "mean_pairwise_payout_corr": float | None,
+        "mean_pairwise_points_corr": float | None,
+        "normalized_exposure_entropy": float,
+        "overlap_histogram": list[int],
+        "standalone_ev_sum_dollars": float | None,
+        "structural_overlap_diversity": float,
     },
 )
 
 StackBlock = TypedDict(
     "StackBlock",
     {
+        "label": str,
+        "weight_pct": float,
+        "target_exposure_pct": float,
+        "min_exposure_pct": float,
+        "max_exposure_pct": float,
         "teams": list[str],
+        "exclude_teams": list[str],
+        "road_only": bool,
         "positions": list[str],
         "bring_back_count": int,
         "bring_back_positions": list[str],
+        "bring_back_position_counts": dict[str, Any],
+        "min_team_players": int,
+        "max_team_players": int,
+        "captain_positions": list[str],
+        "secondary_stacks": list[dict[str, Any]],
+        "risk_tilt": float,
+        "ownership_penalty": float,
+        "max_total_ownership": float,
+        "ownership_boost_pct": float,
     }, total=False,
 )
 
@@ -101,20 +123,22 @@ GroupBlock = TypedDict(
         "min_players": int,
         "max_players": int,
         "max_exposure_pct": float,
+        "ownership_boost_pct": float,
     }, total=False,
 )
 
 OptimizerPlayerControls = TypedDict(
     "OptimizerPlayerControls",
     {
-        "slate_player_id": int,
-        "player_id": int,
-        "lock": bool,
-        "exclude": bool,
-        "like": bool,
-        "projected_points": float,
-        "min_exposure_pct": float,
-        "max_exposure_pct": float,
+        "slate_player_id": int | None,
+        "player_id": int | None,
+        "lock": bool | None,
+        "exclude": bool | None,
+        "like": bool | None,
+        "projected_points": float | None,
+        "min_exposure_pct": float | None,
+        "max_exposure_pct": float | None,
+        "ownership_boost_pct": float | None,
     }, total=False,
 )
 
@@ -125,12 +149,18 @@ PlayerControls = TypedDict(
         "player_id": int,
         "lock": bool,
         "exclude": bool,
-        "min_exposure_pct": float,
-        "max_exposure_pct": float,
-        "player_field_ownership": float,
         "like": bool,
         "projected_points": float,
+        "min_exposure": float,
+        "max_exposure": float,
+        "ownership_pct": float,
+        "boost_pct": float,
+        "min_exposure_pct": float,
+        "max_exposure_pct": float,
+        "field_ownership_pct": float,
+        "player_field_ownership": float,
         "roi_boost_pct": float,
+        "ownership_boost_pct": float,
     }, total=False,
 )
 
@@ -141,6 +171,43 @@ CustomLineupInput = TypedDict(
         "slate_player_ids": list[int] | None,
         "players": list[str] | None,
     }, total=False,
+)
+
+ScenarioFilterPredicate = TypedDict(
+    "ScenarioFilterPredicate",
+    {
+        "metric": str,
+        "op": str,
+        "value": float | None,
+        "values": list[int] | None,
+    }, total=False,
+)
+
+CustomGameScenarioInput = TypedDict(
+    "CustomGameScenarioInput",
+    {
+        "label": str,
+        "probability_pct": float,
+        "filters": list[ScenarioFilterPredicate] | None,
+        "changes": dict[str, Any] | None,
+    }, total=False,
+)
+
+GameScenarioInput = TypedDict(
+    "GameScenarioInput",
+    {
+        "game_id": int,
+        "probabilities_pct": dict[str, Any] | None,
+        "custom": list[CustomGameScenarioInput] | None,
+    }, total=False,
+)
+
+GameSkillCorrelations = TypedDict(
+    "GameSkillCorrelations",
+    {
+        "slate_player_ids": list[int],
+        "matrix": list[dict[str, Any]],
+    },
 )
 
 ScenarioFilterRule = TypedDict(
@@ -174,30 +241,46 @@ LiveGameStateInput = TypedDict(
 OptimizerLineupsRequest = TypedDict(
     "OptimizerLineupsRequest",
     {
-        "entries_csv": str,
-        "entries": list[CustomLineupInput],
-        "as_of": str,
-        "locked_game_ids": list[int],
-        "live_actual_points": dict[str, Any],
-        "min_projection_gain": float,
-        "lineup_count": int,
-        "projection_source": str,
-        "response_format": str,
-        "diversity_weight": float,
-        "common": dict[str, Any],
-        "sport_extensions": dict[str, Any],
-        "liked_players_only": bool,
-        "lineup_min_salary": int,
-        "lineup_max_players_per_team": int,
-        "lineup_flex_positions": list[str],
-        "lineup_allow_defense_vs_offense": bool,
-        "lineup_stacks": list[StackBlock],
-        "exclude_teams": list[str],
-        "exclude_games": list[int],
-        "players": list[OptimizerPlayerControls],
-        "player_groups": list[GroupBlock],
-        "max_player_exposure_pct": float,
-        "min_unique_players": int,
+        "mode": str | None,
+        "strategy": str | None,
+        "entries_csv": str | None,
+        "entries": list[CustomLineupInput] | None,
+        "as_of": str | None,
+        "locked_game_ids": list[int] | None,
+        "live_actual_points": dict[str, Any] | None,
+        "min_projection_gain": float | None,
+        "lineup_count": int | None,
+        "projection_source": str | None,
+        "objective": str | None,
+        "response_format": str | None,
+        "diversity_weight": float | None,
+        "contrarian": float | None,
+        "common": dict[str, Any] | None,
+        "sport_extensions": dict[str, Any] | None,
+        "liked_players_only": bool | None,
+        "lineup_min_salary": int | None,
+        "lineup_max_salary": int | None,
+        "lineup_max_players_per_team": int | None,
+        "lineup_flex_positions": list[str] | None,
+        "lineup_allow_defense_vs_offense": bool | None,
+        "risk_tilt": float | None,
+        "ownership_penalty": float | None,
+        "max_total_ownership": float | None,
+        "lineup_stacks": list[StackBlock] | None,
+        "allow_unstacked_remainder": bool | None,
+        "late_game_flex_placement": bool | None,
+        "exclude_teams": list[str] | None,
+        "exclude_games": list[int] | None,
+        "players": list[OptimizerPlayerControls] | None,
+        "player_groups": list[GroupBlock] | None,
+        "max_player_exposure_pct": float | None,
+        "min_unique_players": int | None,
+        "strategy_preset": str | None,
+        "upside_dial": int | None,
+        "leverage_dial": int | None,
+        "stacking_dial": int | None,
+        "uniqueness_dial": int | None,
+        "diversity_dial": int | None,
     }, total=False,
 )
 
@@ -232,6 +315,9 @@ OptimizerLineupView = TypedDict(
         "hold_projected_points": float | None,
         "projection_gain": float | None,
         "swap_reason": str | None,
+        "cash_score_total": float | None,
+        "gpp_score_total": float | None,
+        "objective_used": str | None,
         "stack": LineupStackModel,
         "seats": list[OptimizerSeatView],
     },
@@ -292,15 +378,141 @@ OptimizerDiagnostics = TypedDict(
     },
 )
 
+SettingsStackBlock = TypedDict(
+    "SettingsStackBlock",
+    {
+        "label": str | None,
+        "positions": list[str] | None,
+        "teams": list[str] | None,
+        "exclude_teams": list[str] | None,
+        "road_only": bool | None,
+        "bring_back": int | None,
+        "bring_back_positions": list[str] | None,
+        "bring_back_position_counts": dict[str, Any] | None,
+        "weight_pct": float | None,
+        "exposure_pct": float | None,
+        "min_exposure": float | None,
+        "max_exposure": float | None,
+        "min_team_players": int | None,
+        "max_team_players": int | None,
+        "captain_positions": list[str] | None,
+        "secondary_stacks": list[dict[str, Any]] | None,
+        "risk_tilt": float | None,
+        "ownership_penalty": float | None,
+        "max_total_ownership_pct": float | None,
+        "ownership_boost_pct": float | None,
+    },
+)
+
+SettingsGroupBlock = TypedDict(
+    "SettingsGroupBlock",
+    {
+        "slate_player_ids": list[int],
+        "min_players": int | None,
+        "max_players": int | None,
+        "max_exposure": float | None,
+        "ownership_boost_pct": float | None,
+    },
+)
+
+SettingsPlayerBlock = TypedDict(
+    "SettingsPlayerBlock",
+    {
+        "slate_player_id": int,
+        "lock": bool | None,
+        "exclude": bool | None,
+        "like": bool | None,
+        "projected_points": float | None,
+        "min_exposure": float | None,
+        "max_exposure": float | None,
+        "ownership_pct": float | None,
+        "boost_pct": float | None,
+        "ownership_boost_pct": float | None,
+    },
+)
+
+LineupSettingsReceipt = TypedDict(
+    "LineupSettingsReceipt",
+    {
+        "count": int,
+        "mode": str,
+        "contest_type": str | None,
+        "strategy": str,
+        "strategy_preset": str | None,
+        "upside_dial": int | None,
+        "leverage_dial": int | None,
+        "stacking_dial": int | None,
+        "uniqueness_dial": int | None,
+        "diversity_dial": int | None,
+        "sort_by": str | None,
+        "style": str | None,
+        "diversity": float | None,
+        "contrarian": float | None,
+        "min_uniques": int | None,
+        "max_exposure": int | None,
+        "min_salary": int | None,
+        "max_salary": int | None,
+        "max_players_per_team": int | None,
+        "flex_positions": list[str] | None,
+        "allow_offense_vs_dst": bool | None,
+        "late_game_flex_placement": bool | None,
+        "risk_tilt": float | None,
+        "ownership_penalty": float | None,
+        "max_total_ownership_pct": float | None,
+        "gpp_world_coverage_beta": float | None,
+        "gpp_top1_reach_gamma": float | None,
+        "max_team_stack_pct": float | None,
+        "anchor_chalk_baseline": bool | None,
+        "stacks": list[SettingsStackBlock] | None,
+        "allow_unstacked_remainder": bool | None,
+        "groups": list[SettingsGroupBlock] | None,
+        "players": list[SettingsPlayerBlock] | None,
+        "liked_only": bool | None,
+        "exclude_teams": list[str] | None,
+        "exclude_games": list[int] | None,
+        "player_filters": dict[str, Any] | None,
+        "game_filters": dict[str, Any] | None,
+        "sim_runs": int | None,
+        "seed": int | None,
+        "projection_source": str | None,
+        "objective": str | None,
+        "scenarios": list[GameScenarioInput] | None,
+        "scenario_filters": list[ScenarioFilterRule] | None,
+        "scenario_weights": dict[str, Any] | None,
+        "sim_game_changes": dict[str, Any] | None,
+    },
+)
+
+TeamConservationReceipt = TypedDict(
+    "TeamConservationReceipt",
+    {
+        "team": str,
+        "pool_label": str,
+        "original_pool_total": float,
+        "adjusted_pool_total": float,
+        "pool_delta": float,
+        "qb_name": str | None,
+        "qb_original": float | None,
+        "qb_adjusted": float | None,
+        "qb_protected": bool,
+        "boosted_players": list[str],
+        "redistributed_peers": list[str],
+        "warning": str | None,
+    },
+)
+
 OptimizerLineupsResponse = TypedDict(
     "OptimizerLineupsResponse",
     {
+        "strategy_summary": dict[str, Any] | None,
+        "settings": LineupSettingsReceipt | None,
         "slate": SlateView,
         "source": SourceView,
         "warnings": list[RequestWarning] | None,
         "portfolio": OptimizerPortfolioSummary,
         "patched_upload_csv": str | None,
         "lineups": list[OptimizerLineupView],
+        "opportunity_boost_summary": list[TeamConservationReceipt] | None,
         "diagnostics": OptimizerDiagnostics,
         "_metadata": dict[str, Any] | None,
     },
@@ -402,19 +614,20 @@ SlatePlayerModel = TypedDict(
     "SlatePlayerModel",
     {
         "base_position": str,
-        "export_id": str,
-        "game_id": int,
+        "export_id": str | None,
+        "game_id": int | None,
         "is_captain": bool,
-        "name": str,
-        "opponent": str,
+        "name": str | None,
+        "opponent": str | None,
         "player_id": int,
-        "points": QuantileSummary,
+        "points": QuantileSummary | None,
         "position": str,
-        "rates": PlayerSimRates,
+        "projected_points": float,
+        "rates": PlayerSimRates | None,
         "salary": int,
         "slate_player_id": int,
-        "stats": dict[str, Any],
-        "team": str,
+        "stats": dict[str, Any] | None,
+        "team": str | None,
         "value_per_1k": float,
     },
 )
@@ -433,14 +646,28 @@ ContestPayoutMetrics = TypedDict(
         "cash_pct": float,
         "ev_se_dollars": float | None,
         "roi_se_pct": float | None,
+        "raw_sim_roi_pct": float | None,
+        "roi_ci_lo_pct": float | None,
+        "roi_ci_hi_pct": float | None,
+        "epistemic_se_pct": float | None,
+    },
+)
+
+PortfolioPlayerExposure = TypedDict(
+    "PortfolioPlayerExposure",
+    {
+        "slate_player_id": int,
+        "lineups": int,
+        "exposure_pct": float,
     },
 )
 
 PortfolioExposuresBreakdown = TypedDict(
     "PortfolioExposuresBreakdown",
     {
-        "players": list[dict[str, Any]],
+        "players": list[PortfolioPlayerExposure],
         "stacks": list[dict[str, Any]],
+        "stack_rule_exposures": list[dict[str, Any]] | None,
         "teams": list[dict[str, Any]],
         "games": list[dict[str, Any]],
     },
@@ -449,18 +676,21 @@ PortfolioExposuresBreakdown = TypedDict(
 PortfolioModel = TypedDict(
     "PortfolioModel",
     {
-        "best_lineup_points": QuantileSummary,
+        "best_lineup_points": QuantileSummary | None,
         "diversity": PortfolioDiversityMetrics,
         "exposures": PortfolioExposuresBreakdown,
         "lineup_count": int,
-        "mean_leverage_sum_pct": float,
+        "mean_leverage_sum_pct": float | None,
         "mean_lineup_points": float,
-        "mean_ownership_sum_pct": float,
+        "mean_salary": float | None,
+        "mean_ownership_sum_pct": float | None,
         "mean_pairwise_overlap": float,
-        "payout": ContestPayoutMetrics,
-        "profitable_draws_pct": float,
-        "total_entry_cost_dollars": float,
+        "payout": ContestPayoutMetrics | None,
+        "profitable_draws_pct": float | None,
+        "avg_lineup_cash_pct": float | None,
+        "total_entry_cost_dollars": float | None,
         "unique_players": int,
+        "min_exposure_shortfalls": list[dict[str, Any]] | None,
     },
 )
 
@@ -504,13 +734,123 @@ LineupRankingView = TypedDict(
     },
 )
 
+PoolGenerationMixView = TypedDict(
+    "PoolGenerationMixView",
+    {
+        "median": int,
+        "correlated": int,
+        "scenario": int,
+        "strategy": int,
+        "shadow_refill": int,
+    },
+)
+
+SelectionShortfallDiagnostics = TypedDict(
+    "SelectionShortfallDiagnostics",
+    {
+        "requested": int,
+        "selected": int,
+        "active_candidates": int,
+        "blocked_by_min_uniques": int,
+        "blocked_by_global_cap": int,
+        "blocked_by_player_cap": int,
+        "blocked_by_team_stack_cap": int,
+        "blocked_by_group_cap": int,
+        "blocked_by_stack_quota": int,
+        "policy_relaxation_tier": int,
+    },
+)
+
+PortfolioOwnershipLadderView = TypedDict(
+    "PortfolioOwnershipLadderView",
+    {
+        "slate_natural_mean_pct": float,
+        "min_pct": float,
+        "p10_pct": float,
+        "p50_pct": float,
+        "p90_pct": float,
+        "max_pct": float,
+        "min_ratio": float,
+        "p10_ratio": float,
+        "p50_ratio": float,
+        "p90_ratio": float,
+        "max_ratio": float,
+    },
+)
+
+CandidatePoolSummaryView = TypedDict(
+    "CandidatePoolSummaryView",
+    {
+        "pool_generated": int,
+        "pool_valid": int,
+        "pool_scored": int,
+        "pool_selected": int,
+        "pool_cache_hit": bool,
+        "rounds_run": int,
+        "stop_reason": str,
+        "generation_mix": PoolGenerationMixView,
+        "shortfall_diagnostics": SelectionShortfallDiagnostics | None,
+        "portfolio_style": str | None,
+        "anchor_chalk_baseline": bool | None,
+        "ownership_ladder": PortfolioOwnershipLadderView | None,
+    },
+)
+
+LineupTargetFitView = TypedDict(
+    "LineupTargetFitView",
+    {
+        "delta_p50_vs_cash_line_pts": float,
+        "delta_p90_vs_winning_score_pts": float,
+        "p_beat_winning_score_pct": float,
+        "p_beat_cash_line_pct": float,
+        "plausibility_score": float,
+    },
+)
+
+ScoreTargetBand = TypedDict(
+    "ScoreTargetBand",
+    {
+        "rank": int,
+        "top_pct": float,
+        "payout_cents": int,
+        "payout_dollars": float,
+        "payout_multiple": float,
+        "mean": float,
+        "se": float | None,
+        "sd": float | None,
+        "p10": float | None,
+        "p25": float | None,
+        "p50": float,
+        "p75": float | None,
+        "p90": float | None,
+        "p99": float | None,
+        "z_score_mean": float | None,
+    },
+)
+
+ContestScoreTargetsSummary = TypedDict(
+    "ContestScoreTargetsSummary",
+    {
+        "contest_class": str,
+        "cash_line": ScoreTargetBand,
+        "winning_score": ScoreTargetBand,
+        "top_10_pct_score": ScoreTargetBand | None,
+        "top_5_pct_score": ScoreTargetBand | None,
+        "top_1_pct_score": ScoreTargetBand | None,
+        "top_01_pct_score": ScoreTargetBand | None,
+        "points_gap_win_to_cash": float,
+        "winning_archetype_cue": str | None,
+        "winning_own_sum_p50": float | None,
+    },
+)
+
 BuiltLineupModel = TypedDict(
     "BuiltLineupModel",
     {
         "best_scenario": LineupScenarioFit | None,
-        "ownership": LineupOwnershipMetrics,
-        "payout": ContestPayoutMetrics,
-        "points": QuantileSummary,
+        "ownership": LineupOwnershipMetrics | None,
+        "payout": ContestPayoutMetrics | None,
+        "points": QuantileSummary | None,
         "projected_points": float,
         "rank": int,
         "ranking": LineupRankingView | None,
@@ -518,13 +858,18 @@ BuiltLineupModel = TypedDict(
         "salary_remaining": int,
         "seats": list[LineupSeatRef],
         "stack": LineupStackModel,
+        "pool_rank": int | None,
+        "source_archetype": str | None,
+        "selection_reason": str | None,
+        "target_fit": LineupTargetFitView | None,
     },
 )
 
 OpponentFieldView = TypedDict(
     "OpponentFieldView",
     {
-        "classic_composition": dict[str, Any],
+        "classic_composition": dict[str, Any] | None,
+        "showdown_composition": dict[str, Any] | None,
         "sample_lineups": list[dict[str, Any]],
         "summary": dict[str, Any],
         "top_stacks": list[dict[str, Any]],
@@ -546,54 +891,285 @@ SimDiagnosticsView = TypedDict(
         "sort_by": str,
         "total_ms": int,
         "reason": str | None,
+        "pool_summary": CandidatePoolSummaryView | None,
     },
 )
 
 SimLineupsRequest = TypedDict(
     "SimLineupsRequest",
     {
-        "lineup_count": int,
-        "contest_id": int,
-        "response_format": str,
-        "sim_game_runs": int,
-        "sim_seed": int,
-        "lineup_min_salary": int,
-        "lineup_max_players_per_team": int,
-        "lineup_allow_defense_vs_offense": bool,
-        "lineup_stacks": list[StackBlock],
+        "count": int,
+        "mode": str,
+        "contest_type": str,
+        "format": str,
+        "players": list[PlayerControls],
+        "stacks": list[dict[str, Any]],
+        "groups": list[dict[str, Any]],
+        "liked_only": bool,
         "exclude_teams": list[str],
         "exclude_games": list[int],
-        "players": list[PlayerControls],
+        "allow_offense_vs_dst": bool,
+        "player_filters": dict[str, Any],
+        "game_filters": dict[str, Any],
+        "style": str,
+        "diversity": float,
+        "contrarian": float,
+        "max_exposure": float,
+        "min_uniques": int,
+        "min_salary": int,
+        "max_salary": int,
+        "max_players_per_team": int,
+        "flex_positions": list[str],
+        "late_game_flex": bool,
+        "max_team_stack_pct": float,
+        "sort_by": str,
+        "scenarios": list[GameScenarioInput],
+        "scenario_filters": list[ScenarioFilterRule],
+        "min_ev_gain": float,
+        "min_points_gain": float,
+        "strategy": str,
+        "max_total_ownership_pct": float,
+        "sim_runs": int,
+        "seed": int,
+        "compact": bool,
+        "objective": str,
+        "engine": str,
+        "contest_profile": str,
+        "lineup_count": int,
+        "response_format": str,
+        "lineup_stacks": list[StackBlock],
+        "player_groups": list[GroupBlock],
+        "liked_players_only": bool,
+        "lineup_allow_defense_vs_offense": bool,
+        "portfolio_style": str,
+        "diversity_weight": float,
         "max_player_exposure_pct": float,
         "min_unique_players": int,
-        "diversity_weight": float,
-        "projection_source": str,
+        "lineup_min_salary": int,
+        "lineup_max_salary": int,
+        "lineup_max_players_per_team": int,
+        "lineup_flex_positions": list[str],
+        "sim_game_runs": int,
+        "sim_seed": int,
         "sim_source": str,
         "sim_input_kind": str,
-        "liked_players_only": bool,
-        "lineup_flex_positions": list[str],
-        "player_groups": list[GroupBlock],
         "sim_game_changes": dict[str, Any],
+        "projection_source": str,
+        "risk_tilt": float,
+        "ownership_penalty": float,
+        "max_total_ownership": float,
+        "anchor_chalk_baseline": bool,
+        "gpp_world_coverage_beta": float,
+        "gpp_top1_reach_gamma": float,
+        "allow_unstacked_remainder": bool,
+        "late_game_flex_placement": bool,
+        "strategy_preset": str,
+        "upside_dial": int,
+        "leverage_dial": int,
+        "stacking_dial": int,
+        "uniqueness_dial": int,
+        "diversity_dial": int,
+        "scenario_weights": dict[str, Any],
+        "include_diversity_frontier": bool,
+        "common": dict[str, Any],
+        "sport_extensions": dict[str, Any],
     }, total=False,
 )
 
 SimLineupsResponse = TypedDict(
     "SimLineupsResponse",
     {
+        "mode": str,
+        "strategy_summary": dict[str, Any] | None,
+        "settings": LineupSettingsReceipt,
         "slate": SlateView,
-        "contest": ContestSummaryView,
+        "contest": ContestSummaryView | None,
+        "contest_targets": ContestScoreTargetsSummary | None,
         "source": SourceView,
-        "sim": SimSummaryView,
-        "rules": dict[str, Any],
+        "sim": SimSummaryView | None,
         "warnings": list[RequestWarning] | None,
-        "games": list[dict[str, Any]],
+        "games": list[dict[str, Any]] | None,
         "player_pool": list[SlatePlayerModel],
         "portfolio": PortfolioModel,
         "lineups": list[BuiltLineupModel],
-        "opponent_field": OpponentFieldView,
+        "opportunity_boost_summary": list[TeamConservationReceipt] | None,
+        "opponent_field": OpponentFieldView | None,
         "diagnostics": SimDiagnosticsView,
         "frontier": list[dict[str, Any]] | None,
         "patched_upload_csv": str | None,
+        "_metadata": dict[str, Any] | None,
+    },
+)
+
+FieldScoreDistributionView = TypedDict(
+    "FieldScoreDistributionView",
+    {
+        "mean": float,
+        "sd": float,
+        "p50": float,
+        "effective_distinct_entries": int,
+        "duplicate_pair_rate": float,
+        "tail_scaling_applied": bool,
+    },
+)
+
+PayoutMultipleTargetsView = TypedDict(
+    "PayoutMultipleTargetsView",
+    {
+        "breakeven_1x": ScoreTargetBand | None,
+        "double_2x": ScoreTargetBand | None,
+        "five_5x": ScoreTargetBand | None,
+        "ten_10x": ScoreTargetBand | None,
+    },
+)
+
+PayoutLadderTargetRow = TypedDict(
+    "PayoutLadderTargetRow",
+    {
+        "min_rank": int,
+        "max_rank": int,
+        "payout_cents": int,
+        "payout_dollars": float,
+        "score_p50": float,
+        "score_p10": float | None,
+        "score_p90": float | None,
+    },
+)
+
+WinningStackShapeRow = TypedDict(
+    "WinningStackShapeRow",
+    {
+        "archetype": str,
+        "win_share_pct": float,
+        "field_share_pct": float,
+        "lift_ratio": float,
+    },
+)
+
+WinningLineupProfileView = TypedDict(
+    "WinningLineupProfileView",
+    {
+        "primary_stack_shape": str,
+        "target_leverage_cue": str,
+        "salary_used_mean": float,
+        "salary_left_mean": float,
+        "salary_left_p50": float,
+        "pct_leaving_gt_500": float,
+        "field_salary_left_mean": float,
+        "ownership_sum_mean_pct": float,
+        "ownership_sum_p10_pct": float,
+        "ownership_sum_p50_pct": float,
+        "ownership_sum_p90_pct": float,
+        "field_ownership_sum_mean_pct": float,
+        "ownership_geomean_p50_pct": float,
+        "expected_winner_dupes_mean": float,
+        "uncontested_win_rate_pct": float,
+        "low_owned_lt_5pct_mean": float,
+        "top_stack_shapes": list[WinningStackShapeRow],
+    },
+)
+
+GameScriptTargetSensitivityRow = TypedDict(
+    "GameScriptTargetSensitivityRow",
+    {
+        "game_id": int,
+        "matchup": str,
+        "scenario_id": int,
+        "label": str,
+        "prob_pct": float,
+        "winning_score_p50": float,
+        "winning_score_delta": float,
+        "cash_line_p50": float,
+        "cash_line_delta": float,
+    },
+)
+
+TargetBuildHintsView = TypedDict(
+    "TargetBuildHintsView",
+    {
+        "target_ceiling_p90_floor": float,
+        "suggested_max_ownership_sum_pct": float | None,
+        "suggested_min_salary": int,
+        "suggested_stack_archetype": str,
+        "suggested_risk_tilt": float,
+    },
+)
+
+ScoreTargetsSimMetaView = TypedDict(
+    "ScoreTargetsSimMetaView",
+    {
+        "engine": str,
+        "n_draws": int,
+        "report_draws": int,
+        "seed": int,
+        "simulated_field_lineups": int,
+        "sim_cache_hit": bool,
+        "field_cache_hit": bool,
+        "targets_cache_hit": bool,
+        "sim_ms": int,
+        "field_ms": int,
+        "targets_ms": int,
+        "total_ms": int,
+        "versions": SimVersionKeysView,
+    },
+)
+
+ScoreTargetsContestOverride = TypedDict(
+    "ScoreTargetsContestOverride",
+    {
+        "total_entries": int | None,
+        "entry_fee_cents": int | None,
+        "contest_profile": str | None,
+        "paid_pct": float | None,
+        "max_entries_per_user": int | None,
+    }, total=False,
+)
+
+ScoreTargetsPlayerOverride = TypedDict(
+    "ScoreTargetsPlayerOverride",
+    {
+        "slate_player_id": int | None,
+        "player_id": int | None,
+        "projected_points": float | None,
+        "player_field_ownership": float | None,
+        "exclude": bool | None,
+    }, total=False,
+)
+
+ScoreTargetsRequest = TypedDict(
+    "ScoreTargetsRequest",
+    {
+        "contest_id": int | None,
+        "contest_profile": str | None,
+        "field_size": int | None,
+        "entry_fee_cents": int | None,
+        "contest_override": ScoreTargetsContestOverride | None,
+        "sim_game_runs": int | None,
+        "sim_seed": int | None,
+        "sim_game_changes": dict[str, Any] | None,
+        "scenario_weights": dict[str, Any] | None,
+        "players": list[ScoreTargetsPlayerOverride] | None,
+        "include_winning_profile": bool | None,
+        "include_payout_ladder_targets": bool | None,
+        "include_game_script_sensitivity": bool | None,
+    }, total=False,
+)
+
+ContestScoreTargetsResponse = TypedDict(
+    "ContestScoreTargetsResponse",
+    {
+        "slate": SlateView,
+        "contest": ContestSummaryView,
+        "contest_class": str,
+        "field_distribution": FieldScoreDistributionView,
+        "targets": ContestScoreTargetsSummary,
+        "payout_multiple_targets": PayoutMultipleTargetsView | None,
+        "payout_ladder_targets": list[PayoutLadderTargetRow] | None,
+        "winning_lineup_profile": WinningLineupProfileView | None,
+        "game_script_sensitivity": list[GameScriptTargetSensitivityRow] | None,
+        "recommended_build_hints": TargetBuildHintsView | None,
+        "sim": ScoreTargetsSimMetaView,
+        "warnings": list[RequestWarning] | None,
         "_metadata": dict[str, Any] | None,
     },
 )
@@ -613,20 +1189,165 @@ SimJobStatusResponse = TypedDict(
     },
 )
 
+NflSimGameKnobWeather = TypedDict(
+    "NflSimGameKnobWeather",
+    {
+        "roof": str | None,
+        "temp_f": float | None,
+        "wind_mph": float | None,
+        "precip_in_hr": float | None,
+    }, total=False,
+)
+
+NflSimGameKnobTeam = TypedDict(
+    "NflSimGameKnobTeam",
+    {
+        "out": list[int] | None,
+        "expected_plays": float | None,
+        "neutral_pass_rate_pct": float | None,
+    }, total=False,
+)
+
+NflSimGameKnobPlayer = TypedDict(
+    "NflSimGameKnobPlayer",
+    {
+        "player_id": int,
+        "out": bool | None,
+        "status": str | None,
+        "play_chance_pct": float | None,
+        "snap_share_pct": float | None,
+        "pass_yd": float | None,
+        "pass_td": float | None,
+        "rush_yd": float | None,
+        "rec_yd": float | None,
+        "receptions": float | None,
+        "carries": float | None,
+        "td": float | None,
+    }, total=False,
+)
+
+NflSimGameChanges = TypedDict(
+    "NflSimGameChanges",
+    {
+        "total": float | None,
+        "home_spread": float | None,
+        "home_win_pct": float | None,
+        "home_score": float | None,
+        "away_score": float | None,
+        "mode": str | None,
+        "weather": NflSimGameKnobWeather | None,
+        "home": NflSimGameKnobTeam | None,
+        "away": NflSimGameKnobTeam | None,
+        "players": list[NflSimGameKnobPlayer] | None,
+    }, total=False,
+)
+
+NbaSimGameKnobTeam = TypedDict(
+    "NbaSimGameKnobTeam",
+    {
+        "out": list[int] | None,
+        "pace": float | None,
+        "off_rating": float | None,
+        "def_rating": float | None,
+        "rest_days": int | None,
+    }, total=False,
+)
+
+NbaSimGameKnobPlayer = TypedDict(
+    "NbaSimGameKnobPlayer",
+    {
+        "player_id": int,
+        "out": bool | None,
+        "status": str | None,
+        "play_chance_pct": float | None,
+        "role": str | None,
+        "minutes": float | None,
+        "minutes_cap": float | None,
+        "points": float | None,
+        "rebounds": float | None,
+        "assists": float | None,
+        "threes": float | None,
+        "pra": float | None,
+    }, total=False,
+)
+
+NbaSimGameChanges = TypedDict(
+    "NbaSimGameChanges",
+    {
+        "total": float | None,
+        "home_spread": float | None,
+        "home_win_pct": float | None,
+        "home_score": float | None,
+        "away_score": float | None,
+        "mode": str | None,
+        "game_pace_pct": float | None,
+        "ref_whistle": float | None,
+        "blowout_pulls": float | None,
+        "home": NbaSimGameKnobTeam | None,
+        "away": NbaSimGameKnobTeam | None,
+        "players": list[NbaSimGameKnobPlayer] | None,
+    }, total=False,
+)
+
+GameKnobsView = TypedDict(
+    "GameKnobsView",
+    {
+        "sport": str,
+        "baseline": dict[str, Any],
+        "effective": dict[str, Any],
+        "applied": dict[str, Any] | None,
+    },
+)
+
+GameScenarioImpactEntry = TypedDict(
+    "GameScenarioImpactEntry",
+    {
+        "scenario_id": int,
+        "effective_probability_pct": float,
+        "portfolio_mean_points": float,
+        "portfolio_payout": ContestPayoutMetrics,
+    },
+)
+
+GameScenarioImpactSummary = TypedDict(
+    "GameScenarioImpactSummary",
+    {
+        "game_id": int,
+        "scenarios": list[GameScenarioImpactEntry],
+        "correlations": GameSkillCorrelations | None,
+    },
+)
+
 PortfolioSelectRequest = TypedDict(
     "PortfolioSelectRequest",
     {
         "pool_id": str,
         "lineup_count": int | None,
         "sort_by": str | None,
+        "strategy_preset": str | None,
+        "upside_dial": int | None,
+        "leverage_dial": int | None,
+        "stacking_dial": int | None,
+        "uniqueness_dial": int | None,
+        "diversity_dial": int | None,
+        "late_game_flex_placement": bool | None,
+        "gpp_world_coverage_beta": float | None,
+        "gpp_top1_reach_gamma": float | None,
+        "max_team_stack_pct": float | None,
         "diversity_weight": float | None,
+        "contrarian": float | None,
         "min_unique_players": int | None,
         "max_player_exposure_pct": float | None,
         "players": list[PlayerControls] | None,
         "player_groups": list[GroupBlock] | None,
+        "scenarios": list[GameScenarioInput] | None,
         "scenario_filters": list[ScenarioFilterRule] | None,
+        "scenario_weights": dict[str, Any] | None,
         "include_diversity_frontier": bool | None,
         "response_format": str | None,
+        "compact": bool | None,
+        "portfolio_style": str | None,
+        "anchor_chalk_baseline": bool | None,
     }, total=False,
 )
 
@@ -663,17 +1384,22 @@ PortfolioSelectDiagnostics = TypedDict(
         "eval_ms": int,
         "total_ms": int,
         "reason": str | None,
+        "pool_cache_hit": bool | None,
+        "pool_summary": CandidatePoolSummaryView | None,
     },
 )
 
 PortfolioSelectResponse = TypedDict(
     "PortfolioSelectResponse",
     {
+        "settings": LineupSettingsReceipt | None,
         "slate": SlateView,
         "contest": ContestSummaryView,
+        "contest_targets": ContestScoreTargetsSummary | None,
         "portfolio": PortfolioModel,
         "lineups": list[BuiltLineupModel],
         "player_pool": list[SlatePlayerModel],
+        "game_scenario_impacts": list[GameScenarioImpactSummary] | None,
         "frontier": list[DiversityFrontierPoint] | None,
         "warnings": list[RequestWarning] | None,
         "diagnostics": PortfolioSelectDiagnostics,
@@ -697,6 +1423,29 @@ LateSwapRequest = TypedDict(
         "sim_game_runs": int | None,
         "sim_seed": int | None,
         "response_format": str | None,
+        "players": list[dict[str, Any]] | None,
+        "lineup_stacks": list[dict[str, Any]] | None,
+        "allow_unstacked_remainder": bool | None,
+        "player_groups": list[dict[str, Any]] | None,
+        "liked_players_only": bool | None,
+        "exclude_teams": list[str] | None,
+        "exclude_games": list[int] | None,
+        "lineup_allow_defense_vs_offense": bool | None,
+        "lineup_min_salary": int | None,
+        "lineup_max_salary": int | None,
+        "lineup_max_players_per_team": int | None,
+        "lineup_flex_positions": list[str] | None,
+        "diversity_weight": float | None,
+        "contrarian": float | None,
+        "max_total_ownership": float | None,
+        "scenarios": list[dict[str, Any]] | None,
+        "scenario_filters": list[ScenarioFilterRule] | None,
+        "scenario_weights": dict[str, Any] | None,
+        "sort_by": str | None,
+        "late_game_flex_placement": bool | None,
+        "compact": bool | None,
+        "common": dict[str, Any] | None,
+        "sport_extensions": dict[str, Any] | None,
     }, total=False,
 )
 
@@ -753,6 +1502,7 @@ LateSwapDiagnostics = TypedDict(
         "evt_win_threshold_points": float,
         "locked_game_count": int,
         "trials_evaluated": int,
+        "live_points_as_of": str | None,
         "eval_ms": int,
         "total_ms": int,
     },
@@ -772,6 +1522,491 @@ LateSwapResponse = TypedDict(
     },
 )
 
+PostContestSimRequest = TypedDict(
+    "PostContestSimRequest",
+    {
+        "sim_game_runs": int | None,
+        "seed_a": int | None,
+        "seed_b": int | None,
+        "null_lineups": int | None,
+        "lineup_count": int | None,
+        "projection_source": str | None,
+        "lineups": list[CustomLineupInput] | None,
+        "csv": str | None,
+    }, total=False,
+)
+
+OwnershipDiffRow = TypedDict(
+    "OwnershipDiffRow",
+    {
+        "slate_player_id": int,
+        "name": str | None,
+        "position": str | None,
+        "projected_ownership_pct": float,
+        "actual_ownership_pct": float,
+        "ownership_diff_pct": float,
+    },
+)
+
+CallerActualLineupResult = TypedDict(
+    "CallerActualLineupResult",
+    {
+        "index": int,
+        "entry_id": str | None,
+        "slate_player_ids": list[int],
+        "actual_points": float,
+        "actual_rank": int,
+        "tied_entries": int,
+        "actual_payout_dollars": float,
+        "actual_net_profit_dollars": float,
+        "actual_roi_pct": float,
+    },
+)
+
+CallerSettlementSummary = TypedDict(
+    "CallerSettlementSummary",
+    {
+        "lineups_evaluated": int,
+        "total_cost_dollars": float,
+        "total_payout_dollars": float,
+        "total_net_profit_dollars": float,
+        "actual_roi_pct": float,
+        "cashed_count": int,
+        "cash_rate_pct": float,
+        "best_rank": int,
+        "lineups": list[CallerActualLineupResult],
+    },
+)
+
+PostContestRealSummary = TypedDict(
+    "PostContestRealSummary",
+    {
+        "contest_file_available": bool,
+        "real_entries_count": int,
+        "distinct_real_lineups": int,
+        "real_winner_points": float | None,
+        "real_cash_line_points": float | None,
+    },
+)
+
+PostContestSimDiagnostics = TypedDict(
+    "PostContestSimDiagnostics",
+    {
+        "total_ms": int,
+        "ownership_diff_count": int,
+    },
+)
+
+PostContestSimResponse = TypedDict(
+    "PostContestSimResponse",
+    {
+        "contest_id": int,
+        "slate_id": int,
+        "contest_name": str,
+        "real_contest_summary": PostContestRealSummary,
+        "honest_roi": dict[str, Any] | None,
+        "real_field_benchmark": dict[str, Any] | None,
+        "contest_meta": dict[str, Any],
+        "ownership_diffs": list[OwnershipDiffRow],
+        "caller_settlement": CallerSettlementSummary | None,
+        "warnings": list[RequestWarning] | None,
+        "diagnostics": PostContestSimDiagnostics,
+        "_metadata": dict[str, Any] | None,
+    },
+)
+
+SettleContestRequest = TypedDict(
+    "SettleContestRequest",
+    {
+        "lineups": list[CustomLineupInput] | None,
+        "scores": list[float] | None,
+        "mode": str | None,
+    }, total=False,
+)
+
+SettledSeatPoints = TypedDict(
+    "SettledSeatPoints",
+    {
+        "slate_player_id": int,
+        "actual_points": float,
+    },
+)
+
+SettleContestSummary = TypedDict(
+    "SettleContestSummary",
+    {
+        "entry_count": int,
+        "field_entries_count": int,
+        "paid_places": int,
+        "entry_fee_dollars": float,
+        "winner_points": float | None,
+        "cash_line_points": float | None,
+        "min_cash_dollars": float | None,
+    },
+)
+
+SettlePortfolioSummary = TypedDict(
+    "SettlePortfolioSummary",
+    {
+        "lineups_evaluated": int,
+        "total_cost_dollars": float,
+        "total_payout_dollars": float,
+        "total_net_profit_dollars": float,
+        "actual_roi_pct": float,
+        "cashed_count": int,
+        "cash_rate_pct": float,
+        "best_rank": int,
+        "top_1_pct_count": int,
+        "top_10_pct_count": int,
+    },
+)
+
+SettleLineupResult = TypedDict(
+    "SettleLineupResult",
+    {
+        "index": int,
+        "entry_id": str | None,
+        "slate_player_ids": list[int] | None,
+        "player_points": list[SettledSeatPoints] | None,
+        "actual_points": float,
+        "actual_rank": int,
+        "percentile": float,
+        "field_better": int,
+        "field_tied": int,
+        "ours_better": int,
+        "ours_tied": int,
+        "tied_entries": int,
+        "actual_payout_dollars": float,
+        "actual_net_profit_dollars": float,
+        "actual_roi_pct": float,
+        "cashed": bool,
+    },
+)
+
+SettleDiagnostics = TypedDict(
+    "SettleDiagnostics",
+    {
+        "total_ms": int,
+        "cache_hit": bool,
+    },
+)
+
+SettleContestResponse = TypedDict(
+    "SettleContestResponse",
+    {
+        "contest_id": int,
+        "slate_id": int,
+        "contest_name": str,
+        "mode": str,
+        "contest": SettleContestSummary,
+        "portfolio": SettlePortfolioSummary,
+        "results": list[SettleLineupResult],
+        "warnings": list[RequestWarning] | None,
+        "diagnostics": SettleDiagnostics,
+        "_metadata": dict[str, Any] | None,
+    },
+)
+
+StrategyEvidenceView = TypedDict(
+    "StrategyEvidenceView",
+    {
+        "source": str | None,
+        "cohort": str | None,
+        "oos_contests_tested": int | None,
+        "mean_ev_roi_pct": float | None,
+        "contest_trim10_ev_pct": float | None,
+        "top_1_pct_rate": float | None,
+        "cash_rate_pct": float | None,
+        "feasibility_pct": float | None,
+        "vs_raw_baseline_roi_delta_pct": float | None,
+        "vs_parametric_v3_roi_delta_pct": float | None,
+        "regime_ev_roi_pct": float | None,
+        "summary": str | None,
+    },
+)
+
+StrategyContestProfileView = TypedDict(
+    "StrategyContestProfileView",
+    {
+        "contest_id": int | None,
+        "name": str | None,
+        "operator": str | None,
+        "format": str | None,
+        "slate_scope": str | None,
+        "contest_group": str | None,
+        "contest_group_name": str | None,
+        "regime": str | None,
+        "regime_label": str | None,
+        "convexity_index": float | None,
+        "field_size": int | None,
+        "entry_fee_dollars": float | None,
+        "prize_pool_dollars": float | None,
+        "top_prize_dollars": float | None,
+        "paid_pct": float | None,
+        "top_prize_share_pct": float | None,
+        "max_entries_per_user": int | None,
+        "requested_count": int | None,
+        "effective_count": int | None,
+        "slate_games": int | None,
+    },
+)
+
+StrategyExpertAttribution = TypedDict(
+    "StrategyExpertAttribution",
+    {
+        "username": str,
+        "operator": str,
+        "contests_played": int,
+        "total_entries": int,
+        "historical_roi_pct": float,
+        "trimmed_roi_pct": float,
+        "cash_rate_pct": float,
+        "top_1_pct_rate": float,
+        "dna_match_pct": float,
+        "signature_traits": list[str] | None,
+        "sample_contest_id": int | None,
+    },
+)
+
+StrategyScoreboardPeriod = TypedDict(
+    "StrategyScoreboardPeriod",
+    {
+        "period_key": str,
+        "label": str,
+        "slate_date": str,
+        "contests_settled": int,
+        "roi_pct": float,
+        "profit_cents": int,
+        "oos_ev_roi_pct": float,
+        "cash_rate_pct": float,
+        "top_5_pct_rate": float,
+        "top_1_pct_rate": float,
+        "best_finish_rank": int | None,
+        "best_finish_field_size": int | None,
+        "best_finish_contest_id": int | None,
+        "best_payout_mult": float | None,
+        "profitable": bool,
+        "top_expert_username": str | None,
+    },
+)
+
+StrategyWindowSummary = TypedDict(
+    "StrategyWindowSummary",
+    {
+        "window": str,
+        "slates_tracked": int,
+        "contests_settled": int,
+        "green_slates": int,
+        "green_slate_pct": float,
+        "period_roi_pct": float,
+        "equal_unit_profit_cents": int,
+        "oos_ev_roi_pct": float,
+        "cash_rate_pct": float,
+        "top_5_pct_rate": float,
+        "top_1_pct_rate": float,
+        "best_finish_rank": int | None,
+        "best_finish_field_size": int | None,
+        "best_finish_contest_id": int | None,
+        "best_payout_mult": float | None,
+    },
+)
+
+FilterFacetOption = TypedDict(
+    "FilterFacetOption",
+    {
+        "key": str,
+        "name": str,
+        "contests_settled": int,
+    },
+)
+
+SettledContestPoint = TypedDict(
+    "SettledContestPoint",
+    {
+        "contest_id": int,
+        "contest_name": str,
+        "slate_id": int,
+        "slate_date": str,
+        "slate_scope": str,
+        "contest_group": str,
+        "contest_group_name": str,
+        "entry_count": int,
+        "entry_fee_cents": int,
+        "roi_pct": int,
+        "ev_roi_pct": int,
+        "profit_cents": int,
+        "cash_rate_pct": int,
+        "best_finish_rank": int | None,
+        "best_payout_mult": int | None,
+        "positive": bool,
+    },
+)
+
+StrategySeriesPoint = TypedDict(
+    "StrategySeriesPoint",
+    {
+        "key": str,
+        "label": str,
+        "date": str,
+        "contests_settled": int,
+        "roi_pct": int,
+        "ev_roi_pct": int,
+        "profit_cents": int,
+        "cash_rate_pct": int,
+        "top_5_pct_rate": int,
+        "top_1_pct_rate": int,
+        "positive": bool,
+        "best_finish_rank": int | None,
+        "best_finish_field_size": int | None,
+        "best_finish_contest_id": int | None,
+        "best_payout_mult": int | None,
+        "contest_id": int | None,
+        "contest_name": str | None,
+        "contest_group": str | None,
+        "contest_group_name": str | None,
+        "entry_count": int | None,
+        "entry_fee_cents": int | None,
+        "contests": list[SettledContestPoint] | None,
+    },
+)
+
+StrategyPeriodAggregate = TypedDict(
+    "StrategyPeriodAggregate",
+    {
+        "window": str,
+        "periods_tracked": int,
+        "contests_settled": int,
+        "green_periods": int,
+        "green_rate_pct": int,
+        "roi_pct": int,
+        "ev_roi_pct": int,
+        "equal_unit_profit_cents": int,
+        "cash_rate_pct": int,
+        "top_5_pct_rate": int,
+        "top_1_pct_rate": int,
+        "best_finish_rank": int | None,
+        "best_finish_field_size": int | None,
+        "best_finish_contest_id": int | None,
+        "best_payout_mult": int | None,
+    },
+)
+
+StrategyPerformanceSnapshot = TypedDict(
+    "StrategyPerformanceSnapshot",
+    {
+        "season": int,
+        "cadence": str,
+        "slate_scope": str,
+        "contest_group": str,
+        "contest_group_name": str,
+        "exact_group_match": bool,
+        "aggregate": StrategyPeriodAggregate,
+        "series": list[StrategySeriesPoint],
+    },
+)
+
+RankedStrategyListItem = TypedDict(
+    "RankedStrategyListItem",
+    {
+        "rank": int,
+        "id": str,
+        "name": str,
+        "short_name": str,
+        "category": str,
+        "portfolio_style": str,
+        "is_recommended": bool,
+        "headline": str,
+        "summary": str,
+        "dna_tags": list[str] | None,
+        "evidence": StrategyEvidenceView | None,
+        "aggregate": StrategyPeriodAggregate | None,
+        "series": list[StrategySeriesPoint] | None,
+        "scoreboard_windows": list[StrategyWindowSummary] | None,
+        "recent_periods": list[StrategyScoreboardPeriod] | None,
+        "tied_experts": list[StrategyExpertAttribution] | None,
+        "optimizer_request": OptimizerLineupsRequest | None,
+        "lineups_request": SimLineupsRequest | None,
+    },
+)
+
+StrategiesCatalogResponse = TypedDict(
+    "StrategiesCatalogResponse",
+    {
+        "sport": str,
+        "format": str,
+        "slate_id": int,
+        "contest_profile": StrategyContestProfileView,
+        "default_strategy": str,
+        "rank_metric": str,
+        "cadence": str,
+        "season": int | None,
+        "window": str | None,
+        "granularity": str | None,
+        "matched_slate_scope": str | None,
+        "matched_contest_group": str | None,
+        "matched_contest_group_name": str | None,
+        "exact_group_match": bool | None,
+        "available_contest_groups": list[FilterFacetOption] | None,
+        "catalog_version": str | None,
+        "strategies": list[RankedStrategyListItem],
+    },
+)
+
+StrategyLeaderboardEntry = TypedDict(
+    "StrategyLeaderboardEntry",
+    {
+        "rank": int,
+        "strategy_id": str,
+        "name": str,
+        "short_name": str,
+        "category": str,
+        "portfolio_style": str,
+        "dna_tags": list[str] | None,
+        "aggregate": StrategyPeriodAggregate,
+        "series": list[StrategySeriesPoint],
+        "tied_experts": list[StrategyExpertAttribution] | None,
+    },
+)
+
+StrategiesLeaderboardResponse = TypedDict(
+    "StrategiesLeaderboardResponse",
+    {
+        "sport": str,
+        "format": str,
+        "slate_scope": str,
+        "contest_group": str,
+        "contest_group_name": str,
+        "cadence": str,
+        "season": int,
+        "window": str,
+        "granularity": str,
+        "sort_by": str,
+        "available_slate_scopes": list[FilterFacetOption] | None,
+        "available_contest_groups": list[FilterFacetOption] | None,
+        "available_windows": list[str],
+        "period_labels": list[str],
+        "catalog_version": str,
+        "updated_at": str,
+        "entries": list[StrategyLeaderboardEntry],
+    },
+)
+
+StrategiesLeaderboardParams = TypedDict(
+    "StrategiesLeaderboardParams",
+    {
+        "sport": str | None,
+        "format": str | None,
+        "slate_scope": str | None,
+        "contest_group": str | None,
+        "season": int | None,
+        "window": str | None,
+        "granularity": str | None,
+        "include_contests": bool | None,
+        "strategy": str | None,
+        "sort_by": str | None,
+    }, total=False,
+)
+
 SimJobPollResult = TypedDict(
     "SimJobPollResult",
     {
@@ -787,12 +2022,20 @@ def _slates_path(slate_id: int, suffix: str) -> str:
     return f"/api/v1/dfs/slates/{slate_id}{suffix}"
 
 
+def _contests_path(contest_id: int, suffix: str) -> str:
+    return f"/api/v1/dfs/contests/{contest_id}{suffix}"
+
+
+def _job_path(job_id: str) -> str:
+    return f"/api/v1/dfs/jobs/{urllib.parse.quote(job_id, safe='')}"
+
+
 def _normalize_poll_path(location: str | None, status_body: Mapping[str, Any], slate_id: int) -> str:
     raw = location or str(status_body.get("poll_url") or "")
     if not raw and status_body.get("job_id"):
-        raw = _slates_path(slate_id, f"/sim/jobs/{urllib.parse.quote(str(status_body['job_id']), safe='')}")
+        raw = _job_path(str(status_body["job_id"]))
     if not raw:
-        raise StatApiError(202, {**dict(status_body), "message": "stat-api: 202 response missing Location and poll_url"}, _slates_path(slate_id, "/sim/lineups"))
+        raise StatApiError(202, {**dict(status_body), "message": "stat-api: 202 response missing Location and poll_url"}, _slates_path(slate_id, "/optimizer/lineups"))
     if raw.startswith("http://") or raw.startswith("https://"):
         parsed = urllib.parse.urlparse(raw)
         return parsed.path + (f"?{parsed.query}" if parsed.query else "")
@@ -844,9 +2087,20 @@ def optimizer_lineups(
     transport: HttpTransport,
     slate_id: int,
     request: OptimizerLineupsRequest | Mapping[str, Any] | None = None,
+) -> SimLineupsResponse:
+    path = _slates_path(slate_id, "/optimizer/lineups")
+    payload = {"mode": "fast", **(dict(request) if request else {}), "response_format": "json"}
+    _, _, text, _ = transport.request_raw("POST", path, payload=payload)
+    return cast(SimLineupsResponse, json.loads(text))
+
+
+def optimizer_late_swap(
+    transport: HttpTransport,
+    slate_id: int,
+    request: OptimizerLineupsRequest | Mapping[str, Any] | None = None,
 ) -> OptimizerLineupsResponse:
     path = _slates_path(slate_id, "/optimizer/lineups")
-    payload = {**(dict(request) if request else {}), "response_format": "json"}
+    payload = {"mode": "fast", **(dict(request) if request else {}), "response_format": "json"}
     _, _, text, _ = transport.request_raw("POST", path, payload=payload)
     return cast(OptimizerLineupsResponse, json.loads(text))
 
@@ -857,7 +2111,7 @@ def optimizer_lineups_csv(
     request: OptimizerLineupsRequest | Mapping[str, Any] | None = None,
 ) -> str:
     path = _slates_path(slate_id, "/optimizer/lineups")
-    payload = {**(dict(request) if request else {}), "response_format": "csv"}
+    payload = {"mode": "fast", **(dict(request) if request else {}), "response_format": "csv"}
     _, _, text, _ = transport.request_raw(
         "POST", path, payload=payload, headers={"Accept": "text/csv, application/json;q=0.9"}
     )
@@ -873,7 +2127,7 @@ def sim_lineups(
     timeout_s: float = 120.0,
     poll_interval_s: float | None = None,
 ) -> SimLineupsResponse:
-    path = _slates_path(slate_id, "/sim/lineups")
+    path = _slates_path(slate_id, "/optimizer/lineups")
     payload = {**(dict(request) if request else {}), "response_format": "json"}
     req_headers = {"Prefer": "wait"} if wait else None
     status, headers, text, _ = transport.request_raw("POST", path, payload=payload, headers=req_headers)
@@ -892,7 +2146,7 @@ def sim_lineups_csv(
     timeout_s: float = 120.0,
     poll_interval_s: float | None = None,
 ) -> str:
-    path = _slates_path(slate_id, "/sim/lineups")
+    path = _slates_path(slate_id, "/optimizer/lineups")
     payload = {**(dict(request) if request else {}), "response_format": "csv"}
     req_headers: dict[str, str] = {"Accept": "text/csv, application/json;q=0.9"}
     if wait:
@@ -911,18 +2165,37 @@ def sim_lineups_start(
     slate_id: int,
     request: SimLineupsRequest | Mapping[str, Any] | None = None,
 ) -> SimJobStatusResponse:
-    path = _slates_path(slate_id, "/sim/lineups")
+    path = _slates_path(slate_id, "/optimizer/lineups")
     payload = dict(request) if request else {}
     _, _, text, _ = transport.request_raw("POST", path, payload=payload, headers={"Prefer": "respond-async"})
     return cast(SimJobStatusResponse, json.loads(text))
 
 
+def contest_build_lineups(
+    transport: HttpTransport,
+    contest_id: int,
+    request: SimLineupsRequest | Mapping[str, Any] | None = None,
+    *,
+    wait: bool = False,
+    timeout_s: float = 120.0,
+    poll_interval_s: float | None = None,
+) -> SimLineupsResponse:
+    path = _contests_path(contest_id, "/optimizer/lineups")
+    payload = {**(dict(request) if request else {}), "response_format": "json"}
+    req_headers = {"Prefer": "wait"} if wait else None
+    status, headers, text, _ = transport.request_raw("POST", path, payload=payload, headers=req_headers)
+    return cast(
+        SimLineupsResponse,
+        _poll_until_ready(transport, contest_id, path, status, headers, text, timeout_s=timeout_s, poll_interval_s=poll_interval_s),
+    )
+
+
 def sim_job(
     transport: HttpTransport,
-    slate_id: int,
+    _slate_id: int,
     job_id: str,
 ) -> SimJobPollResult:
-    path = _slates_path(slate_id, f"/sim/jobs/{urllib.parse.quote(job_id, safe='')}")
+    path = _job_path(job_id)
     status, headers, text, _ = transport.request_raw(
         "GET", path, headers={"Accept": "application/json, text/csv;q=0.9"}, retry_5xx=True
     )
@@ -942,7 +2215,7 @@ def sim_select_pool(
     timeout_s: float = 120.0,
     poll_interval_s: float | None = None,
 ) -> PortfolioSelectResponse:
-    path = _slates_path(slate_id, "/sim/lineups")
+    path = _slates_path(slate_id, "/optimizer/lineups")
     payload = {**dict(request), "response_format": "json"}
     status, headers, text, _ = transport.request_raw("POST", path, payload=payload)
     return cast(
@@ -960,7 +2233,7 @@ def sim_late_swap(
     timeout_s: float = 120.0,
     poll_interval_s: float | None = None,
 ) -> LateSwapResponse:
-    path = _slates_path(slate_id, "/sim/lineups")
+    path = _slates_path(slate_id, "/optimizer/lineups")
     payload = {**dict(request), "response_format": "json"}
     req_headers = {"Prefer": "wait"} if wait else None
     status, headers, text, _ = transport.request_raw("POST", path, payload=payload, headers=req_headers)
@@ -968,3 +2241,123 @@ def sim_late_swap(
         LateSwapResponse,
         _poll_until_ready(transport, slate_id, path, status, headers, text, timeout_s=timeout_s, poll_interval_s=poll_interval_s),
     )
+
+
+def contest_score_targets(
+    transport: HttpTransport,
+    contest_id: int,
+    request: ScoreTargetsRequest | Mapping[str, Any] | None = None,
+    *,
+    wait: bool = False,
+    timeout_s: float = 120.0,
+    poll_interval_s: float | None = None,
+) -> ContestScoreTargetsResponse:
+    path = _contests_path(contest_id, "/score-targets")
+    payload = {k: v for k, v in dict(request).items() if v is not None} if request else None
+    has_body = bool(payload)
+    req_headers = {"Prefer": "wait"} if wait else None
+    status, headers, text, _ = transport.request_raw(
+        "POST" if has_body else "GET",
+        path,
+        payload=payload if has_body else None,
+        headers=req_headers,
+        retry_5xx=not has_body,
+    )
+    return cast(
+        ContestScoreTargetsResponse,
+        _poll_until_ready(transport, contest_id, path, status, headers, text, timeout_s=timeout_s, poll_interval_s=poll_interval_s),
+    )
+
+
+def slate_score_targets(
+    transport: HttpTransport,
+    slate_id: int,
+    request: ScoreTargetsRequest | Mapping[str, Any] | None = None,
+    *,
+    wait: bool = False,
+    timeout_s: float = 120.0,
+    poll_interval_s: float | None = None,
+) -> ContestScoreTargetsResponse:
+    path = _slates_path(slate_id, "/score-targets")
+    payload = {k: v for k, v in dict(request).items() if v is not None} if request else None
+    has_body = bool(payload)
+    req_headers = {"Prefer": "wait"} if wait else None
+    status, headers, text, _ = transport.request_raw(
+        "POST" if has_body else "GET",
+        path,
+        payload=payload if has_body else None,
+        headers=req_headers,
+        retry_5xx=not has_body,
+    )
+    return cast(
+        ContestScoreTargetsResponse,
+        _poll_until_ready(transport, slate_id, path, status, headers, text, timeout_s=timeout_s, poll_interval_s=poll_interval_s),
+    )
+
+
+def contest_strategies_list(
+    transport: HttpTransport,
+    contest_id: int,
+    request: Mapping[str, Any] | None = None,
+) -> StrategiesCatalogResponse:
+    params = dict(request) if request else {}
+    sort_by = params.pop("sort_by", None)
+    qs = f"?sort_by={quote(str(sort_by), safe='')}" if sort_by else ""
+    path = _contests_path(contest_id, f"/strategies/list{qs}")
+    payload = {k: v for k, v in params.items() if v is not None}
+    has_body = bool(payload)
+    _, _, text, _ = transport.request_raw(
+        "POST" if has_body else "GET",
+        path,
+        payload=payload if has_body else None,
+        retry_5xx=not has_body,
+    )
+    return cast(StrategiesCatalogResponse, json.loads(text))
+
+
+def slate_strategies_list(
+    transport: HttpTransport,
+    slate_id: int,
+    request: Mapping[str, Any] | None = None,
+) -> StrategiesCatalogResponse:
+    params = dict(request) if request else {}
+    sort_by = params.pop("sort_by", None)
+    qs = f"?sort_by={quote(str(sort_by), safe='')}" if sort_by else ""
+    path = _slates_path(slate_id, f"/strategies/list{qs}")
+    payload = {k: v for k, v in params.items() if v is not None}
+    has_body = bool(payload)
+    _, _, text, _ = transport.request_raw(
+        "POST" if has_body else "GET",
+        path,
+        payload=payload if has_body else None,
+        retry_5xx=not has_body,
+    )
+    return cast(StrategiesCatalogResponse, json.loads(text))
+
+
+def strategies_leaderboard(
+    transport: HttpTransport,
+    params: StrategiesLeaderboardParams | Mapping[str, Any] | None = None,
+) -> StrategiesLeaderboardResponse:
+    parts: list[str] = []
+    if params:
+        for k in (
+            "sport",
+            "format",
+            "slate_scope",
+            "contest_group",
+            "season",
+            "window",
+            "granularity",
+            "include_contests",
+            "strategy",
+            "sort_by",
+        ):
+            v = params.get(k)
+            if v is not None and str(v) != "":
+                val = "true" if v is True else ("false" if v is False else str(v))
+                parts.append(f"{k}={quote(val, safe='')}")
+    qs = f"?{'&'.join(parts)}" if parts else ""
+    path = f"/api/v1/dfs/strategies/leaderboard{qs}"
+    _, _, text, _ = transport.request_raw("GET", path, retry_5xx=True)
+    return cast(StrategiesLeaderboardResponse, json.loads(text))

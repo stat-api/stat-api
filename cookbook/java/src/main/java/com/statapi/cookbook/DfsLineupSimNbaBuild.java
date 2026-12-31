@@ -11,7 +11,7 @@ public final class DfsLineupSimNbaBuild {
         StatApi api = new StatApi(); // reads STAT_API_KEY from the environment
 
         // Run NBA contest SIM lineup build
-        DfsLineups.SimLineupsResponse nbaSimBuild = api.dfs().slates().simLineups(1243812L, new DfsLineups.SimLineupsRequest().contestId(108465399L).lineupCount(5).simGameRuns(200).simSeed(42).diversityWeight(0.25).maxPlayerExposurePct(60.0), new DfsLineups.SimRequestOptions().wait(true));
+        DfsLineups.SimLineupsResponse nbaSimBuild = api.dfs().slates().simLineups(1243812L, new DfsLineups.SimLineupsRequest().contestType("gpp").lineupCount(5).simGameRuns(200).simSeed(42L).diversityWeight(0.25).maxPlayerExposurePct(60.0), new DfsLineups.SimRequestOptions().wait(true));
 
         // Print NBA SIM portfolio and lineups
         DfsLineups.PortfolioModel p = nbaSimBuild.portfolio();

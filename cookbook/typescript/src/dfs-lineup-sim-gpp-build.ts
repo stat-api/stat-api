@@ -9,7 +9,7 @@ const api = new StatApi(); // reads STAT_API_KEY from the environment
 const simBuild = await api.dfs.slates.simLineups(
   1126128,
   {
-    contest_id: 91632452,
+    contest_type: 'gpp',
     lineup_count: 5,
     sim_game_runs: 200,
     sim_seed: 42,
@@ -20,10 +20,14 @@ const simBuild = await api.dfs.slates.simLineups(
 );
 
 // Print portfolio EV, ROI%, diversity, and lineup breakdown
+const contest = simBuild.contest;
+const portfolioPayout = simBuild.portfolio.payout;
+if (!contest || !portfolioPayout) throw new Error('missing contest or portfolio payout');
 console.log(
-  `Slate ${simBuild.slate.id} | contest ${simBuild.contest.contest_id} | lineups=${simBuild.portfolio.lineup_count} ev=${simBuild.portfolio.payout.ev_dollars.toFixed(2)} roi_pct=${simBuild.portfolio.payout.roi_pct.toFixed(2)} diversity=${simBuild.portfolio.diversity.composite_diversity_score.toFixed(2)}`,
+  `Slate ${simBuild.slate.id} | contest ${contest.contest_id} | lineups=${simBuild.portfolio.lineup_count} ev=${portfolioPayout.ev_dollars.toFixed(2)} roi_pct=${portfolioPayout.roi_pct.toFixed(2)} diversity=${simBuild.portfolio.diversity.composite_diversity_score.toFixed(2)}`,
 );
 for (const l of simBuild.lineups.slice(0, 5)) {
+  if (!l.payout) throw new Error('missing lineup payout');
   console.log(
     `SimLineup #${l.rank} | salary=${l.salary} proj=${l.projected_points.toFixed(2)} ev=${l.payout.ev_dollars.toFixed(2)} roi_pct=${l.payout.roi_pct.toFixed(2)} win_pct=${l.payout.win_pct.toFixed(2)}`,
   );

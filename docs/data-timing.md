@@ -98,8 +98,10 @@ no week window.
 | `depth_order` | The player's rank at `depth_position` on the depth chart that stood at tip (1 = first at the position); `null` when the chart leaves him out | The same as `pre` |
 | `depth_position` | The position of that rank: `PG`, `SG`, `SF`, `PF` or `C`. A player listed at two positions shows the one where his rank is better; on a tie, the first in that order | The same as `pre` |
 
-The status at tip is the newest change for that game before tip, from the
-league's injury report, the league's inactive list or another status feed. For
+When the league's injury report or the league's inactive list says that a player
+is out, that stands until the league changes it. Else the status at tip is the
+newest change for that game before tip, from the league's injury report, the
+league's inactive list or another status feed. For
 2021-22 through 2025-26 only the league's injury report is known before tip, so
 `starter` and `confirmed` are `null` in `pre` for those seasons. The four
 `pre_game_*` fields that the route returned before 2026-10-22 are gone.

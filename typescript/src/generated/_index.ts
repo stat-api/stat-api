@@ -6,6 +6,7 @@
 //   const { teams } = await api.nfl.teams.list({ limit: 10 });
 
 import { type ResolvedStatApiOptions, StatApiBase, type StatApiOptions } from '../core/client.js';
+import { DfsBulkExportsResource } from '../core/dfs-bulk-exports.js';
 import {
   type NBASimWeeksResponse,
   type NBAWeeksParams,
@@ -208,6 +209,7 @@ export class StatApi extends StatApiBase {
     team_stats: DFSTeamStatsResource;
     contest_payout_shapes: DFSContestPayoutShapesResource;
     slate_players: DFSSlatePlayersResource;
+    bulkExports: DfsBulkExportsResource;
   };
   mlb: {
     seasons: MLBSeasonsResource;
@@ -415,6 +417,7 @@ export class StatApi extends StatApiBase {
       team_stats: new DFSTeamStatsResource(opts),
       contest_payout_shapes: new DFSContestPayoutShapesResource(opts),
       slate_players: new DFSSlatePlayersResource(opts),
+      bulkExports: new DfsBulkExportsResource(opts),
     };
     this.mlb = {
       seasons: new MLBSeasonsResource(opts),
@@ -608,6 +611,8 @@ export class StatApi extends StatApiBase {
   }
 }
 
+export type * from '../core/dfs-bulk-exports.js';
+export { DfsBulkExportsResource } from '../core/dfs-bulk-exports.js';
 export type * from '../core/sim.js';
 export { SimNBAClient as SimNBAResource, SimNFLClient as SimNFLResource } from '../core/sim.js';
 export type * from './dfs/_contest_payout_shapes.js';

@@ -5,7 +5,7 @@ from statapi import StatApi
 api = StatApi()  # reads STAT_API_KEY from the environment
 
 # Generate NBA Classic lineups in CSV format
-csvText = api.dfs.slates.optimizer_lineups_csv(1243812, {"lineup_count": 3, "min_unique_players": 2})
+csvText = api.dfs.slates.optimizer_lineups_csv(1243812, {"mode": "fast", "strategy": "none", "lineup_count": 3, "min_unique_players": 2})
 
 # Preview exported CSV header and rows
 csv_lines = [s.rstrip("\r") for s in csvText.split("\n") if s.rstrip("\r")]

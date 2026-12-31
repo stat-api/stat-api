@@ -7,6 +7,8 @@ const api = new StatApi(); // reads STAT_API_KEY from the environment
 
 // Generate NBA Classic lineups in CSV format
 const csvText = await api.dfs.slates.optimizerLineupsCsv(1243812, {
+  mode: 'fast',
+  strategy: 'none',
   lineup_count: 3,
   min_unique_players: 2,
 });

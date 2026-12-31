@@ -11,7 +11,7 @@ public final class DfsLineupSimPoolReselect {
         StatApi api = new StatApi(); // reads STAT_API_KEY from the environment
 
         // Build baseline SIM candidate pool
-        DfsLineups.SimLineupsResponse baselinePool = api.dfs().slates().simLineups(1126128L, new DfsLineups.SimLineupsRequest().contestId(91632452L).lineupCount(5).simGameRuns(200).simSeed(42).diversityWeight(0.15).maxPlayerExposurePct(60.0), new DfsLineups.SimRequestOptions().wait(true));
+        DfsLineups.SimLineupsResponse baselinePool = api.dfs().slates().simLineups(1126128L, new DfsLineups.SimLineupsRequest().contestType("gpp").lineupCount(5).simGameRuns(200).simSeed(42L).diversityWeight(0.15).maxPlayerExposurePct(60.0), new DfsLineups.SimRequestOptions().wait(true));
 
         // Re-select portfolio from cached pool_id + Pareto frontier
         String reselectedPoolId = baselinePool.sim().versions().poolId();

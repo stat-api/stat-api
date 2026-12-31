@@ -41,8 +41,12 @@ public final class DFSSlatesResource {
         return DFSSlate.fromJson(response.body());
     }
 
-    public DfsLineups.OptimizerLineupsResponse optimizerLineups(long slateId, DfsLineups.OptimizerLineupsRequest body) {
+    public DfsLineups.SimLineupsResponse optimizerLineups(long slateId, DfsLineups.OptimizerLineupsRequest body) {
         return DfsLineups.optimizerLineups(http, slateId, body);
+    }
+
+    public DfsLineups.OptimizerLineupsResponse optimizerLateSwap(long slateId, DfsLineups.OptimizerLineupsRequest body) {
+        return DfsLineups.optimizerLateSwap(http, slateId, body);
     }
 
     public String optimizerLineupsCsv(long slateId, DfsLineups.OptimizerLineupsRequest body) {
@@ -83,6 +87,22 @@ public final class DFSSlatesResource {
 
     public DfsLineups.LateSwapResponse simLateSwap(long slateId, DfsLineups.LateSwapRequest body, DfsLineups.SimRequestOptions opts) {
         return DfsLineups.simLateSwap(http, slateId, body, opts);
+    }
+
+    public DfsLineups.ContestScoreTargetsResponse scoreTargets(long slateId) {
+        return DfsLineups.slateScoreTargets(http, slateId, null, null);
+    }
+
+    public DfsLineups.ContestScoreTargetsResponse scoreTargets(long slateId, DfsLineups.ScoreTargetsRequest body) {
+        return DfsLineups.slateScoreTargets(http, slateId, body, null);
+    }
+
+    public DfsLineups.ContestScoreTargetsResponse scoreTargets(long slateId, DfsLineups.ScoreTargetsRequest body, DfsLineups.SimRequestOptions opts) {
+        return DfsLineups.slateScoreTargets(http, slateId, body, opts);
+    }
+
+    public DfsLineups.StrategiesCatalogResponse strategiesList(long slateId, String sortBy) {
+        return DfsLineups.slateStrategiesList(http, slateId, sortBy);
     }
 
     public Iterable<DFSSlate> iterate() {

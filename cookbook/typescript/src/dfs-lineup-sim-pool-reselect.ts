@@ -9,7 +9,7 @@ const api = new StatApi(); // reads STAT_API_KEY from the environment
 const baselinePool = await api.dfs.slates.simLineups(
   1126128,
   {
-    contest_id: 91632452,
+    contest_type: 'gpp',
     lineup_count: 5,
     sim_game_runs: 200,
     sim_seed: 42,
@@ -20,7 +20,7 @@ const baselinePool = await api.dfs.slates.simLineups(
 );
 
 // Re-select portfolio from cached pool_id + Pareto frontier
-const reselectedPoolId = baselinePool.sim.versions.pool_id;
+const reselectedPoolId = baselinePool.sim?.versions.pool_id;
 if (!reselectedPoolId) throw new Error('missing sim.versions.pool_id');
 const reselected = await api.dfs.slates.simSelectPool(1126128, {
   pool_id: reselectedPoolId,
@@ -33,14 +33,17 @@ const reselected = await api.dfs.slates.simSelectPool(1126128, {
 
 // Print baseline vs reselected comparison and frontier
 const frontier = reselected.frontier ?? [];
+const baselinePayout = baselinePool.portfolio.payout;
+const reselectedPayout = reselected.portfolio.payout;
+if (!baselinePayout || !reselectedPayout) throw new Error('missing portfolio payout');
 console.log(
   `Pool total_pool=${reselected.diagnostics.total_pool_lineups} active=${reselected.diagnostics.active_pool_lineups}`,
 );
 console.log(
-  `Baseline lineups=${baselinePool.portfolio.lineup_count} ev=${baselinePool.portfolio.payout.ev_dollars.toFixed(2)} diversity=${baselinePool.portfolio.diversity.composite_diversity_score.toFixed(2)}`,
+  `Baseline lineups=${baselinePool.portfolio.lineup_count} ev=${baselinePayout.ev_dollars.toFixed(2)} diversity=${baselinePool.portfolio.diversity.composite_diversity_score.toFixed(2)}`,
 );
 console.log(
-  `Reselected lineups=${reselected.portfolio.lineup_count} ev=${reselected.portfolio.payout.ev_dollars.toFixed(2)} diversity=${reselected.portfolio.diversity.composite_diversity_score.toFixed(2)} frontier=${frontier.length}`,
+  `Reselected lineups=${reselected.portfolio.lineup_count} ev=${reselectedPayout.ev_dollars.toFixed(2)} diversity=${reselected.portfolio.diversity.composite_diversity_score.toFixed(2)} frontier=${frontier.length}`,
 );
 for (const fp of frontier.slice(0, 4)) {
   console.log(

@@ -6,7 +6,8 @@ import { StatApi } from '@stat-api/client';
 const api = new StatApi(); // reads STAT_API_KEY from the environment
 
 // Run fast late swap with locked game 43545
-const swapRes = await api.dfs.slates.optimizerLineups(1126128, {
+const swapRes = await api.dfs.slates.optimizerLateSwap(1126128, {
+  mode: 'fast',
   entries: [
     {
       entry_id: 'entry-1',

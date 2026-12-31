@@ -18,7 +18,7 @@ func main() {
 	ctx := context.Background()
 
 	// Submit async SIM job (Prefer: respond-async)
-	job, err := client.DFS.Slates.SimLineupsStart(ctx, 1126128, &statapi.SimLineupsRequest{ContestID: statapi.Int64(91632452), LineupCount: statapi.Int(3), SimGameRuns: statapi.Int(200), SimSeed: statapi.Int(42)})
+	job, err := client.DFS.Slates.SimLineupsStart(ctx, 1126128, &statapi.SimLineupsRequest{ContestType: statapi.String("gpp"), LineupCount: statapi.Int(3), SimGameRuns: statapi.Int(200), SimSeed: statapi.Int64(42)})
 	if err != nil {
 		log.Fatal(err)
 	}
