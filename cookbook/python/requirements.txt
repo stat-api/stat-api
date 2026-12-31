@@ -1,1 +1,1 @@
-stat-api-client>=0.4.0
+stat-api-client>=0.4.1

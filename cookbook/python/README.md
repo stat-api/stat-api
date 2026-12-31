@@ -1,6 +1,6 @@
 # Python cookbook
 
-Examples for [`stat-api-client`](https://pypi.org/project/stat-api-client/) (v0.4.0).
+Examples for [`stat-api-client`](https://pypi.org/project/stat-api-client/) (v0.4.1).
 
 ## Run
 
